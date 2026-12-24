@@ -12,15 +12,17 @@
       --card: #ffffff;
       --border: #e3dfd6;
       --accent: #1e4d3b;
+      --accent-ink: #ffffff;
+      --accent-hover: #15382b;
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--ink);
     }
-    .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 20px 48px; }
+    .wrap { max-width: 1140px; margin: 0 auto; padding: 28px 20px 48px; }
     header {
       display: flex;
       justify-content: space-between;
@@ -52,7 +54,7 @@
       color: var(--ink);
       font-size: 0.95rem;
     }
-    .toolbar input { min-width: 260px; }
+    .toolbar input { min-width: 280px; }
     .toolbar button { cursor: pointer; font-weight: 600; }
 
     .albums {
@@ -87,6 +89,61 @@
     }
     .album-name { margin-top: 10px; font-weight: 700; font-size: 1.05rem; }
 
+    /* Resultats globals des de la portada */
+    .search-results {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    .search-results.active { display: block; }
+    .search-results-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .search-results-head h2 { margin: 0; font-size: 1.15rem; }
+    .clear-search-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .result-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fcfbf8;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .result-item:hover { border-color: var(--accent); }
+    .result-album {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+
     .subview {
       display: none;
       background: var(--card);
@@ -95,14 +152,93 @@
       padding: 22px;
     }
     .subview.active { display: block; }
+
+    /* Botó "Tornar als àlbums" més gran i cridaner */
     .back-btn {
-      padding: 8px 14px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--bg);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 1rem;
+      font-weight: 700;
       cursor: pointer;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 12px rgba(30, 77, 59, 0.22);
+      transition: background 0.15s ease, transform 0.15s ease;
     }
+    .back-btn:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    /* 5 àlbums destacats dins d'Editorials */
+    .featured-section {
+      margin: 14px 0 28px;
+    }
+    .section-label {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 0 0 12px;
+    }
+    .featured-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .featured-card {
+      background: #fcfbf8;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .featured-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.07);
+    }
+    .featured-thumb {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border-radius: 7px;
+      background: linear-gradient(145deg, #274e3f, #162d24);
+      color: #f7f5f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      line-height: 1.25;
+      overflow: hidden;
+    }
+    .featured-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 7px;
+      display: block;
+    }
+    .featured-title {
+      margin-top: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .featured-meta {
+      margin-top: 2px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Llistat general */
     .folder-list {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
@@ -111,11 +247,32 @@
       padding: 0;
       margin: 0;
     }
+    .folder-list.editorials-compact {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px 10px;
+    }
     .folder-list li {
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 10px 12px;
+      padding: 9px 11px;
       background: #fcfbf8;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (max-width: 980px) {
+      .featured-grid,
+      .folder-list.editorials-compact {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 600px) {
+      .featured-grid,
+      .folder-list.editorials-compact {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
     }
 
     footer {
@@ -153,6 +310,14 @@
     </div>
 
     <main>
+      <section id="searchResults" class="search-results" aria-live="polite">
+        <div class="search-results-head">
+          <h2 id="searchResultsTitle">Resultats de la cerca</h2>
+          <button id="clearSearchBtn" class="clear-search-btn" type="button">Neteja la cerca</button>
+        </div>
+        <ul id="searchResultsList" class="result-grid"></ul>
+      </section>
+
       <section id="albumsGrid" class="albums">
         <article class="album-card" data-album="editorials">
           <img src="img/editorials.jpg" alt="Àlbum Editorials" />
@@ -171,6 +336,11 @@
       <section id="subview" class="subview">
         <button id="backBtn" class="back-btn" type="button">← Tornar als àlbums</button>
         <h2 id="subviewTitle"></h2>
+        <div id="featuredEditorials" class="featured-section" style="display:none;">
+          <p class="section-label">Editorials destacades</p>
+          <div id="featuredEditorialsGrid" class="featured-grid"></div>
+        </div>
+        <p id="generalListLabel" class="section-label" style="display:none;">Llistat general</p>
         <ul id="folderList" class="folder-list"></ul>
       </section>
     </main>
@@ -188,57 +358,229 @@
 
   <script>
     const fallbackData = {
-      editorials: ["Planeta", "Anagrama", "Tusquets", "Destino"],
+      editorials: [
+        "Ed. Planeta",
+        "Ed. Anagrama",
+        "Ed. Tusquets",
+        "Ed. Destino",
+        "Ed. Libros del Asteroide",
+        "Ed. Impedimenta",
+        "Ed. Reino de Cordelia",
+        "Ed. Salamandra",
+        "Ed. Satori"
+      ],
       tematic: ["Animals", "Art", "Cinema", "Música"],
       mjte: ["Sèrie 01", "Sèrie 02", "Especials"]
     };
+
+    const ALBUM_NAMES = {
+      editorials: "Editorials",
+      tematic: "Temàtic",
+      mjte: "MJTE"
+    };
+
+    const FEATURED_EDITORIALS = [
+      { label: "Libros del Asteroide", img: "img/ed_asteroide.jpg" },
+      { label: "Impedimenta", img: "img/ed_impedimenta.jpg" },
+      { label: "Reino de Cordelia", img: "img/ed_cordelia.jpg" },
+      { label: "Salamandra", img: "img/ed_salamandra.jpg" },
+      { label: "Satori", img: "img/ed_satori.jpg" }
+    ];
+
     let data = fallbackData;
     let currentAlbum = null;
 
-    fetch("dades_albums.json")
-      .then(r => r.ok ? r.json() : Promise.reject())
-      .then(json => { data = json; })
-      .catch(() => {});
+    function normalizeText(str = "") {
+      return str
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+    }
+
+    function stripEditorialPrefix(name = "") {
+      return name.replace(/^ed\.?\s+/i, "").trim();
+    }
+
+    function sortItems(items = []) {
+      const copy = [...items];
+      copy.sort((a, b) =>
+        sortSelect.value === "desc"
+          ? b.localeCompare(a, "ca", { sensitivity: "base" })
+          : a.localeCompare(b, "ca", { sensitivity: "base" })
+      );
+      return copy;
+    }
 
     const albumsGrid = document.getElementById("albumsGrid");
     const subview = document.getElementById("subview");
     const subviewTitle = document.getElementById("subviewTitle");
     const folderList = document.getElementById("folderList");
+    const featuredEditorials = document.getElementById("featuredEditorials");
+    const featuredEditorialsGrid = document.getElementById("featuredEditorialsGrid");
+    const generalListLabel = document.getElementById("generalListLabel");
+    const searchResults = document.getElementById("searchResults");
+    const searchResultsTitle = document.getElementById("searchResultsTitle");
+    const searchResultsList = document.getElementById("searchResultsList");
     const searchInput = document.getElementById("searchInput");
     const sortSelect = document.getElementById("sortSelect");
 
+    function renderFeaturedEditorials(allEditorials, queryNorm) {
+      const cards = FEATURED_EDITORIALS.map(item => {
+        const targetNorm = normalizeText(item.label);
+        const match = allEditorials.find(raw => normalizeText(stripEditorialPrefix(raw)) === targetNorm);
+        const visible = !queryNorm || targetNorm.includes(queryNorm) || (match && normalizeText(match).includes(queryNorm));
+        if (!visible) return "";
+
+        return `
+          <article class="featured-card" title="${item.label}">
+            <div class="featured-thumb">
+              <img src="${item.img}" alt="${item.label}" onerror="this.remove(); this.parentElement.textContent='${item.label.replace(/'/g, "\\'")}';" />
+            </div>
+            <div class="featured-title">${item.label}</div>
+            <div class="featured-meta">${match ? "A la col·lecció" : "Destacada"}</div>
+          </article>
+        `;
+      }).filter(Boolean);
+
+      featuredEditorialsGrid.innerHTML = cards.join("");
+      featuredEditorials.style.display = cards.length ? "block" : "none";
+    }
+
     function renderAlbum(albumKey) {
       currentAlbum = albumKey;
-      const names = { editorials: "Editorials", tematic: "Temàtic", mjte: "MJTE" };
-      subviewTitle.textContent = names[albumKey] || albumKey;
-      const q = searchInput.value.trim().toLowerCase();
-      let items = (data[albumKey] || []).filter(n => n.toLowerCase().includes(q));
-      items.sort((a, b) => sortSelect.value === "desc" ? b.localeCompare(a, "ca") : a.localeCompare(b, "ca"));
-      folderList.innerHTML = items.length
-        ? items.map(n => `<li>${n}</li>`).join("")
-        : "<li>No hi ha coincidències.</li>";
+      searchResults.classList.remove("active");
       albumsGrid.style.display = "none";
       subview.classList.add("active");
+
+      subviewTitle.textContent = ALBUM_NAMES[albumKey] || albumKey;
+      const q = normalizeText(searchInput.value);
+      const rawItems = data[albumKey] || [];
+
+      if (albumKey === "editorials") {
+        renderFeaturedEditorials(rawItems, q);
+        generalListLabel.style.display = "block";
+        folderList.classList.add("editorials-compact");
+      } else {
+        featuredEditorials.style.display = "none";
+        generalListLabel.style.display = "none";
+        folderList.classList.remove("editorials-compact");
+      }
+
+      const filtered = rawItems.filter(n => {
+        const clean = albumKey === "editorials" ? stripEditorialPrefix(n) : n;
+        return !q || normalizeText(n).includes(q) || normalizeText(clean).includes(q);
+      });
+
+      const sorted = sortItems(filtered);
+      folderList.innerHTML = sorted.length
+        ? sorted.map(n => {
+            const displayName = albumKey === "editorials" ? stripEditorialPrefix(n) : n;
+            return `<li title="${displayName}">${displayName}</li>`;
+          }).join("")
+        : "<li>No hi ha coincidències.</li>";
+    }
+
+    function renderGlobalSearch() {
+      const q = normalizeText(searchInput.value);
+      if (!q) {
+        searchResults.classList.remove("active");
+        albumsGrid.style.display = "grid";
+        return;
+      }
+
+      const matches = [];
+      Object.keys(ALBUM_NAMES).forEach(albumKey => {
+        const albumLabel = ALBUM_NAMES[albumKey];
+        if (normalizeText(albumLabel).includes(q)) {
+          matches.push({ albumKey, albumLabel, label: albumLabel, isAlbum: true });
+        }
+        (data[albumKey] || []).forEach(rawName => {
+          const clean = albumKey === "editorials" ? stripEditorialPrefix(rawName) : rawName;
+          if (normalizeText(rawName).includes(q) || normalizeText(clean).includes(q)) {
+            matches.push({ albumKey, albumLabel, label: clean, isAlbum: false });
+          }
+        });
+      });
+
+      matches.sort((a, b) =>
+        sortSelect.value === "desc"
+          ? b.label.localeCompare(a.label, "ca", { sensitivity: "base" })
+          : a.label.localeCompare(b.label, "ca", { sensitivity: "base" })
+      );
+
+      searchResultsTitle.textContent = `Resultats per "${searchInput.value.trim()}" (${matches.length})`;
+      searchResultsList.innerHTML = matches.length
+        ? matches.map(m => `
+            <li class="result-item" data-album="${m.albumKey}" data-query="${m.isAlbum ? "" : m.label}">
+              <span class="result-album">${m.albumLabel}</span>
+              <span>${m.label}</span>
+            </li>
+          `).join("")
+        : `<li class="result-item"><span>No s'ha trobat cap àlbum ni carpeta.</span></li>`;
+
+      albumsGrid.style.display = "none";
+      searchResults.classList.add("active");
+    }
+
+    function handleSearchOrSort() {
+      if (currentAlbum) {
+        renderAlbum(currentAlbum);
+      } else {
+        renderGlobalSearch();
+      }
     }
 
     document.querySelectorAll(".album-card").forEach(card => {
       card.addEventListener("click", () => renderAlbum(card.dataset.album));
     });
 
+    searchResultsList.addEventListener("click", event => {
+      const item = event.target.closest(".result-item[data-album]");
+      if (!item) return;
+      const albumKey = item.dataset.album;
+      const q = item.dataset.query;
+      if (q) searchInput.value = q;
+      renderAlbum(albumKey);
+    });
+
+    document.getElementById("clearSearchBtn").addEventListener("click", () => {
+      searchInput.value = "";
+      searchResults.classList.remove("active");
+      albumsGrid.style.display = "grid";
+      searchInput.focus();
+    });
+
     document.getElementById("backBtn").addEventListener("click", () => {
       currentAlbum = null;
       subview.classList.remove("active");
-      albumsGrid.style.display = "grid";
+      featuredEditorials.style.display = "none";
+      generalListLabel.style.display = "none";
+      folderList.classList.remove("editorials-compact");
+      handleSearchOrSort();
     });
 
-    searchInput.addEventListener("input", () => { if (currentAlbum) renderAlbum(currentAlbum); });
-    sortSelect.addEventListener("change", () => { if (currentAlbum) renderAlbum(currentAlbum); });
+    searchInput.addEventListener("input", handleSearchOrSort);
+    sortSelect.addEventListener("change", handleSearchOrSort);
+
     document.getElementById("helpBtn").addEventListener("click", () => {
-      alert("Fes clic en un àlbum per veure'n les carpetes i fes servir el cercador per filtrar.");
+      alert("Pots cercar des de la portada o dins d'un àlbum, ordenar A–Z / Z–A i fer clic en un àlbum per veure'n les carpetes.");
     });
+
     function showInfo(seccio) {
       alert(seccio + ": contingut pendent d'omplir.");
     }
+
+    fetch("dades_albums.json")
+      .then(r => (r.ok ? r.json() : Promise.reject()))
+      .then(json => {
+        if (json && typeof json === "object") {
+          data = { ...fallbackData, ...json };
+          if (currentAlbum) renderAlbum(currentAlbum);
+          else if (searchInput.value.trim()) renderGlobalSearch();
+        }
+      })
+      .catch(() => {});
   </script>
 </body>
 </html>
