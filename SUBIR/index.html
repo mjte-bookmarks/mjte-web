@@ -89,7 +89,6 @@
     }
     .album-name { margin-top: 10px; font-weight: 700; font-size: 1.05rem; }
 
-    /* Resultats globals des de la portada */
     .search-results {
       display: none;
       background: var(--card);
@@ -153,20 +152,25 @@
     }
     .subview.active { display: block; }
 
-    /* Botó "Tornar als àlbums" més gran i cridaner */
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
     .back-btn {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 12px 20px;
+      padding: 11px 18px;
       border: none;
       border-radius: 10px;
       background: var(--accent);
       color: var(--accent-ink);
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-weight: 700;
       cursor: pointer;
-      margin-bottom: 18px;
       box-shadow: 0 4px 12px rgba(30, 77, 59, 0.22);
       transition: background 0.15s ease, transform 0.15s ease;
     }
@@ -174,18 +178,34 @@
       background: var(--accent-hover);
       transform: translateY(-1px);
     }
-
-    /* Àlbums destacats dins d'Editorials */
-    .featured-section {
-      margin: 14px 0 28px;
+    .breadcrumb {
+      font-size: 0.92rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
     }
+    .breadcrumb button {
+      background: none;
+      border: none;
+      padding: 2px 4px;
+      color: var(--accent);
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.92rem;
+      border-radius: 4px;
+    }
+    .breadcrumb button:hover { text-decoration: underline; }
+
+    .featured-section { margin: 14px 0 28px; }
     .section-label {
       font-size: 0.92rem;
       font-weight: 700;
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      margin: 0 0 12px;
+      margin: 18px 0 12px;
     }
     .featured-grid {
       display: grid;
@@ -198,6 +218,7 @@
       border-radius: 10px;
       padding: 10px;
       text-align: center;
+      cursor: pointer;
       transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
     .featured-card:hover {
@@ -226,19 +247,9 @@
       border-radius: 7px;
       display: block;
     }
-    .featured-title {
-      margin-top: 8px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--ink);
-    }
-    .featured-meta {
-      margin-top: 2px;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
+    .featured-title { margin-top: 8px; font-size: 0.95rem; font-weight: 700; color: var(--ink); }
+    .featured-meta { margin-top: 2px; font-size: 0.78rem; color: var(--muted); }
 
-    /* Llistat general */
     .folder-list {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
@@ -260,18 +271,144 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .folder-list li:hover {
+      border-color: var(--accent);
+      background: #f0f5f2;
+    }
+    .folder-list li.has-sub::before { content: "📁 "; }
+    .folder-list li.empty-msg { cursor: default; grid-column: 1 / -1; }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+    .bookmark-card {
+      background: #fcfbf8;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-photo {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      border-radius: 7px;
+      overflow: hidden;
+      background: #ece9e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-in;
+      position: relative;
+    }
+    .card-photo.img-missing {
+      background: #f3f4f6;
+      color: var(--muted);
+      font-size: 0.78rem;
+      padding: 8px;
+      text-align: center;
+    }
+    .card-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .bookmark-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-align: center;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      overflow-wrap: anywhere;
+      line-height: 1.35;
+      min-height: 2.7em;
+      max-width: 100%;
+    }
+    .bookmark-actions {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .btn-mini {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .btn-mini:hover {
+      border-color: var(--accent);
+      color: var(--accent);
     }
 
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 22, 19, 0.88);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 20px;
+      gap: 14px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-stage {
+      width: min(92vw, 760px);
+      height: min(74vh, 720px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+    }
+    .lightbox-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 8px;
+      transition: transform 0.2s ease;
+      transform-origin: center center;
+    }
+    .lightbox-controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+    }
+    .lightbox-controls button {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--ink);
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .lightbox-controls button:hover { background: #e3dfd6; }
+    .lightbox-title { color: #f7f5f0; font-size: 0.95rem; font-weight: 600; }
+
     @media (max-width: 980px) {
-      .folder-list.editorials-compact {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
+      .folder-list.editorials-compact { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     @media (max-width: 640px) {
       .featured-grid,
-      .folder-list.editorials-compact {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
+      .folder-list.editorials-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     footer {
@@ -333,14 +470,22 @@
       </section>
 
       <section id="subview" class="subview">
-        <button id="backBtn" class="back-btn" type="button">← Tornar als àlbums</button>
-        <h2 id="subviewTitle"></h2>
+        <div class="nav-bar">
+          <button id="backBtn" class="back-btn" type="button">← Tornar als àlbums</button>
+          <div id="breadcrumb" class="breadcrumb"></div>
+        </div>
+        <h2 id="subviewTitle" style="margin-top:0;"></h2>
+
         <div id="featuredEditorials" class="featured-section" style="display:none;">
           <p class="section-label">Editorials destacades</p>
           <div id="featuredEditorialsGrid" class="featured-grid"></div>
         </div>
-        <p id="generalListLabel" class="section-label" style="display:none;">Llistat general</p>
+
+        <p id="generalListLabel" class="section-label" style="display:none;">Carpetes i subcarpetes</p>
         <ul id="folderList" class="folder-list"></ul>
+
+        <p id="galleryLabel" class="section-label" style="display:none;">Punts de llibre</p>
+        <div id="galleryGrid" class="gallery-grid"></div>
       </section>
     </main>
 
@@ -355,22 +500,29 @@
     </footer>
   </div>
 
+  <!-- Visor gran amb Girar, Zoom i Frontal / Darrera -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
+    <div id="lightboxTitle" class="lightbox-title"></div>
+    <div class="lightbox-stage">
+      <img id="lightboxImg" src="" alt="Punt de llibre" />
+    </div>
+    <div class="lightbox-controls">
+      <button type="button" id="lbRotate">↻ Girar</button>
+      <button type="button" id="lbZoomOut">− Zoom</button>
+      <button type="button" id="lbZoomReset">100%</button>
+      <button type="button" id="lbZoomIn">+ Zoom</button>
+      <button type="button" id="lbSide">Darrera</button>
+      <button type="button" id="lbClose">✕ Tancar</button>
+    </div>
+  </div>
+
   <script>
+    const R2_BASE_URL = "https://pub-95f083f69a594b05b2acffea16da9cfc.r2.dev";
+
     const fallbackData = {
-      editorials: [
-        "Ed. Planeta",
-        "Ed. Anagrama",
-        "Ed. Tusquets",
-        "Ed. Destino",
-        "Ed. Libros del Asteroide",
-        "Ed. Hermida",
-        "Ed. Impedimenta",
-        "Ed. Reino de Cordelia",
-        "Ed. Salamandra",
-        "Ed. Satori"
-      ],
-      tematic: ["Animals", "Art", "Cinema", "Música"],
-      mjte: ["Sèrie 01", "Sèrie 02", "Especials"]
+      editorials: [],
+      tematic: [],
+      mjte: []
     };
 
     const ALBUM_NAMES = {
@@ -389,34 +541,69 @@
     ];
 
     let data = fallbackData;
+    let treeData = null;
     let currentAlbum = null;
+    let currentPath = [];
+
+    function resolveImageUrl(relPath) {
+      if (!relPath) return "";
+      const encoded = relPath.split("/").map(seg => encodeURIComponent(seg)).join("/");
+      return R2_BASE_URL ? `${R2_BASE_URL.replace(/\/+$/, "")}/${encoded}` : encoded;
+    }
 
     function normalizeText(str = "") {
-      return str
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .trim();
+      return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
     }
 
     function stripEditorialPrefix(name = "") {
       return name.replace(/^ed\.?\s+/i, "").trim();
     }
 
+    function formatTitleAndAuthor(rawTitle = "") {
+      return String(rawTitle)
+        .replace(/^ed\.?\s*[^-]+-\s*\d+\s*/i, "")
+        .replace(/\s*\([^)]*\)\s*$/, "")
+        .replace(/\.{2,}/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function deduplicateItems(items = []) {
+      const map = new Map();
+      for (const it of items) {
+        const cleanKey = normalizeText(formatTitleAndAuthor(it.nom || ""));
+        const key = cleanKey || normalizeText(it.frontal || it.darrera || "");
+        if (!map.has(key)) {
+          map.set(key, {
+            nom: it.nom || "",
+            frontal: it.frontal || it.darrera || "",
+            darrera: it.darrera || ""
+          });
+        } else {
+          const prev = map.get(key);
+          if (!prev.frontal && it.frontal) prev.frontal = it.frontal;
+          if (!prev.darrera && it.darrera) prev.darrera = it.darrera;
+        }
+      }
+      return Array.from(map.values());
+    }
+
     function sortItems(items = []) {
-      const copy = [...items];
-      copy.sort((a, b) =>
+      return [...items].sort((a, b) =>
         sortSelect.value === "desc"
           ? b.localeCompare(a, "ca", { sensitivity: "base" })
           : a.localeCompare(b, "ca", { sensitivity: "base" })
       );
-      return copy;
     }
 
     const albumsGrid = document.getElementById("albumsGrid");
     const subview = document.getElementById("subview");
     const subviewTitle = document.getElementById("subviewTitle");
+    const backBtn = document.getElementById("backBtn");
+    const breadcrumb = document.getElementById("breadcrumb");
     const folderList = document.getElementById("folderList");
+    const galleryGrid = document.getElementById("galleryGrid");
+    const galleryLabel = document.getElementById("galleryLabel");
     const featuredEditorials = document.getElementById("featuredEditorials");
     const featuredEditorialsGrid = document.getElementById("featuredEditorialsGrid");
     const generalListLabel = document.getElementById("generalListLabel");
@@ -425,6 +612,35 @@
     const searchResultsList = document.getElementById("searchResultsList");
     const searchInput = document.getElementById("searchInput");
     const sortSelect = document.getElementById("sortSelect");
+
+    function getNodeAt(albumKey, path) {
+      if (!treeData || !treeData[albumKey]) return null;
+      if (path.length === 0) return { subcarpetes: treeData[albumKey], items: [] };
+      let node = treeData[albumKey][path[0]];
+      for (let i = 1; i < path.length && node; i++) {
+        node = node.subcarpetes ? node.subcarpetes[path[i]] : null;
+      }
+      return node || null;
+    }
+
+    function getSubfolderNames(node) {
+      if (!node || !node.subcarpetes) return [];
+      return Object.keys(node.subcarpetes);
+    }
+
+    function renderBreadcrumb() {
+      if (!currentAlbum) {
+        breadcrumb.innerHTML = "";
+        return;
+      }
+      const parts = [];
+      parts.push(`<button type="button" data-depth="-1">${ALBUM_NAMES[currentAlbum]}</button>`);
+      currentPath.forEach((seg, idx) => {
+        const display = currentAlbum === "editorials" && idx === 0 ? stripEditorialPrefix(seg) : seg;
+        parts.push(`<span>/</span><button type="button" data-depth="${idx}">${display}</button>`);
+      });
+      breadcrumb.innerHTML = parts.join(" ");
+    }
 
     function renderFeaturedEditorials(allEditorials, queryNorm) {
       const orderedFeatured = [...FEATURED_EDITORIALS].sort((a, b) =>
@@ -440,7 +656,7 @@
         if (!visible) return "";
 
         return `
-          <article class="featured-card" title="${item.label}">
+          <article class="featured-card" data-open="${match || ""}" title="${item.label}">
             <div class="featured-thumb">
               <img src="${item.img}" alt="${item.label}" onerror="this.remove(); this.parentElement.textContent='${item.label.replace(/'/g, "\\'")}';" />
             </div>
@@ -454,38 +670,113 @@
       featuredEditorials.style.display = cards.length ? "block" : "none";
     }
 
-    function renderAlbum(albumKey) {
-      currentAlbum = albumKey;
+    function renderGallery(items, queryNorm) {
+      const uniqueItems = deduplicateItems(items || []);
+      const filtered = uniqueItems.filter(it =>
+        !queryNorm || normalizeText(it.nom || "").includes(queryNorm)
+      );
+      if (!filtered.length) {
+        galleryLabel.style.display = "none";
+        galleryGrid.innerHTML = "";
+        return;
+      }
+
+      const sorted = [...filtered].sort((a, b) =>
+        sortSelect.value === "desc"
+          ? (b.nom || "").localeCompare(a.nom || "", "ca", { sensitivity: "base" })
+          : (a.nom || "").localeCompare(b.nom || "", "ca", { sensitivity: "base" })
+      );
+
+      galleryLabel.style.display = "block";
+      galleryGrid.innerHTML = sorted.map((it, idx) => {
+        const frontUrl = resolveImageUrl(it.frontal || it.darrera);
+        const backUrl = it.darrera ? resolveImageUrl(it.darrera) : "";
+        const cleanTitle = formatTitleAndAuthor(it.nom || `Punt ${idx + 1}`);
+        return `
+          <article class="bookmark-card" data-front="${frontUrl}" data-back="${backUrl}" data-side="front" data-title="${cleanTitle}">
+            <div class="card-photo" title="Fes clic per ampliar">
+              <img class="js-card-img" src="${frontUrl}" loading="lazy" alt="" onerror="this.closest('.card-photo').classList.add('img-missing'); this.closest('.card-photo').textContent='Sense imatge a R2';" />
+            </div>
+            <div class="bookmark-title" title="${cleanTitle}">${cleanTitle}</div>
+            <div class="bookmark-actions">
+              <button type="button" class="btn-mini js-back-btn">Darrera</button>
+              <button type="button" class="btn-mini js-zoom">🔍 Zoom</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderView() {
+      if (!currentAlbum) {
+        subview.classList.remove("active");
+        handleSearchOrSort();
+        return;
+      }
+
       searchResults.classList.remove("active");
       albumsGrid.style.display = "none";
       subview.classList.add("active");
 
-      subviewTitle.textContent = ALBUM_NAMES[albumKey] || albumKey;
-      const q = normalizeText(searchInput.value);
-      const rawItems = data[albumKey] || [];
+      const isRoot = currentPath.length === 0;
+      backBtn.textContent = isRoot
+        ? "← Tornar als àlbums"
+        : `← Tornar a ${currentPath.length === 1 ? ALBUM_NAMES[currentAlbum] : currentPath[currentPath.length - 2]}`;
 
-      if (albumKey === "editorials") {
-        renderFeaturedEditorials(rawItems, q);
+      renderBreadcrumb();
+
+      const lastLabel = isRoot
+        ? ALBUM_NAMES[currentAlbum]
+        : (currentAlbum === "editorials" && currentPath.length === 1
+            ? stripEditorialPrefix(currentPath[0])
+            : currentPath[currentPath.length - 1]);
+      subviewTitle.textContent = lastLabel;
+
+      const q = normalizeText(searchInput.value);
+      const node = getNodeAt(currentAlbum, currentPath);
+
+      const rootNames = node ? getSubfolderNames(node) : (data[currentAlbum] || []);
+      if (currentAlbum === "editorials" && isRoot) {
+        renderFeaturedEditorials(rootNames, q);
         generalListLabel.style.display = "block";
         folderList.classList.add("editorials-compact");
       } else {
         featuredEditorials.style.display = "none";
-        generalListLabel.style.display = "none";
+        generalListLabel.style.display = rootNames.length ? "block" : "none";
         folderList.classList.remove("editorials-compact");
       }
 
-      const filtered = rawItems.filter(n => {
-        const clean = albumKey === "editorials" ? stripEditorialPrefix(n) : n;
+      const rawFolderNames = node ? getSubfolderNames(node) : (isRoot ? (data[currentAlbum] || []) : []);
+      const filteredFolders = rawFolderNames.filter(n => {
+        const clean = currentAlbum === "editorials" && isRoot ? stripEditorialPrefix(n) : n;
         return !q || normalizeText(n).includes(q) || normalizeText(clean).includes(q);
       });
+      const sortedFolders = sortItems(filteredFolders);
 
-      const sorted = sortItems(filtered);
-      folderList.innerHTML = sorted.length
-        ? sorted.map(n => {
-            const displayName = albumKey === "editorials" ? stripEditorialPrefix(n) : n;
-            return `<li title="${displayName}">${displayName}</li>`;
-          }).join("")
-        : "<li>No hi ha coincidències.</li>";
+      if (sortedFolders.length) {
+        folderList.style.display = "grid";
+        folderList.innerHTML = sortedFolders.map(raw => {
+          const displayName = currentAlbum === "editorials" && isRoot ? stripEditorialPrefix(raw) : raw;
+          const child = node && node.subcarpetes ? node.subcarpetes[raw] : null;
+          const hasSub = child && getSubfolderNames(child).length > 0;
+          return `<li data-folder="${raw}" class="${hasSub ? "has-sub" : ""}" title="${displayName}">${displayName}</li>`;
+        }).join("");
+      } else if (!node || !(node.items && node.items.length)) {
+        folderList.style.display = "grid";
+        folderList.innerHTML = `<li class="empty-msg">No hi ha coincidències ni subcarpetes (o falta publicar <code>arbre.json</code> a R2).</li>`;
+      } else {
+        folderList.style.display = "none";
+        folderList.innerHTML = "";
+      }
+
+      renderGallery(node ? node.items : [], q);
+    }
+
+    function openAlbum(albumKey) {
+      currentAlbum = albumKey;
+      currentPath = [];
+      searchInput.value = "";
+      renderView();
     }
 
     function renderGlobalSearch() {
@@ -500,12 +791,15 @@
       Object.keys(ALBUM_NAMES).forEach(albumKey => {
         const albumLabel = ALBUM_NAMES[albumKey];
         if (normalizeText(albumLabel).includes(q)) {
-          matches.push({ albumKey, albumLabel, label: albumLabel, isAlbum: true });
+          matches.push({ albumKey, albumLabel, label: albumLabel, raw: null });
         }
-        (data[albumKey] || []).forEach(rawName => {
+        const names = treeData && treeData[albumKey]
+          ? Object.keys(treeData[albumKey])
+          : (data[albumKey] || []);
+        names.forEach(rawName => {
           const clean = albumKey === "editorials" ? stripEditorialPrefix(rawName) : rawName;
           if (normalizeText(rawName).includes(q) || normalizeText(clean).includes(q)) {
-            matches.push({ albumKey, albumLabel, label: clean, isAlbum: false });
+            matches.push({ albumKey, albumLabel, label: clean, raw: rawName });
           }
         });
       });
@@ -519,7 +813,7 @@
       searchResultsTitle.textContent = `Resultats per "${searchInput.value.trim()}" (${matches.length})`;
       searchResultsList.innerHTML = matches.length
         ? matches.map(m => `
-            <li class="result-item" data-album="${m.albumKey}" data-query="${m.isAlbum ? "" : m.label}">
+            <li class="result-item" data-album="${m.albumKey}" data-raw="${m.raw || ""}">
               <span class="result-album">${m.albumLabel}</span>
               <span>${m.label}</span>
             </li>
@@ -531,24 +825,45 @@
     }
 
     function handleSearchOrSort() {
-      if (currentAlbum) {
-        renderAlbum(currentAlbum);
-      } else {
-        renderGlobalSearch();
-      }
+      if (currentAlbum) renderView();
+      else renderGlobalSearch();
     }
 
     document.querySelectorAll(".album-card").forEach(card => {
-      card.addEventListener("click", () => renderAlbum(card.dataset.album));
+      card.addEventListener("click", () => openAlbum(card.dataset.album));
     });
 
-    searchResultsList.addEventListener("click", event => {
-      const item = event.target.closest(".result-item[data-album]");
+    featuredEditorialsGrid.addEventListener("click", e => {
+      const card = e.target.closest(".featured-card[data-open]");
+      if (!card || !card.dataset.open) return;
+      currentPath = [card.dataset.open];
+      searchInput.value = "";
+      renderView();
+    });
+
+    folderList.addEventListener("click", e => {
+      const li = e.target.closest("li[data-folder]");
+      if (!li) return;
+      currentPath.push(li.dataset.folder);
+      searchInput.value = "";
+      renderView();
+    });
+
+    breadcrumb.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-depth]");
+      if (!btn) return;
+      const depth = parseInt(btn.dataset.depth, 10);
+      currentPath = depth < 0 ? [] : currentPath.slice(0, depth + 1);
+      renderView();
+    });
+
+    searchResultsList.addEventListener("click", e => {
+      const item = e.target.closest(".result-item[data-album]");
       if (!item) return;
-      const albumKey = item.dataset.album;
-      const q = item.dataset.query;
-      if (q) searchInput.value = q;
-      renderAlbum(albumKey);
+      currentAlbum = item.dataset.album;
+      currentPath = item.dataset.raw ? [item.dataset.raw] : [];
+      searchInput.value = "";
+      renderView();
     });
 
     document.getElementById("clearSearchBtn").addEventListener("click", () => {
@@ -558,33 +873,131 @@
       searchInput.focus();
     });
 
-    document.getElementById("backBtn").addEventListener("click", () => {
-      currentAlbum = null;
-      subview.classList.remove("active");
-      featuredEditorials.style.display = "none";
-      generalListLabel.style.display = "none";
-      folderList.classList.remove("editorials-compact");
-      handleSearchOrSort();
+    backBtn.addEventListener("click", () => {
+      if (currentPath.length > 0) {
+        currentPath.pop();
+        searchInput.value = "";
+        renderView();
+      } else {
+        currentAlbum = null;
+        currentPath = [];
+        subview.classList.remove("active");
+        handleSearchOrSort();
+      }
     });
 
     searchInput.addEventListener("input", handleSearchOrSort);
     sortSelect.addEventListener("change", handleSearchOrSort);
 
     document.getElementById("helpBtn").addEventListener("click", () => {
-      alert("Pots cercar des de la portada o dins d'un àlbum, ordenar A–Z / Z–A i fer clic en un àlbum per veure'n les carpetes.");
+      alert("Cerca des de la portada o dins d'un àlbum, entra a les subcarpetes, fes servir Darrera per veure el revers i Girar / Zoom al visor.");
     });
 
     function showInfo(seccio) {
       alert(seccio + ": contingut pendent d'omplir.");
     }
 
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightboxImg");
+    const lightboxTitle = document.getElementById("lightboxTitle");
+    const lbSideBtn = document.getElementById("lbSide");
+    let lbZoom = 1;
+    let lbRotate = 0;
+    let lbFront = "";
+    let lbBack = "";
+    let lbShowingBack = false;
+
+    function applyTransform() {
+      lightboxImg.style.transform = `scale(${lbZoom}) rotate(${lbRotate}deg)`;
+    }
+
+    function setLightboxSide(showBack) {
+      lbShowingBack = showBack && Boolean(lbBack);
+      lightboxImg.src = lbShowingBack ? lbBack : lbFront;
+      lbSideBtn.textContent = lbShowingBack ? "Frontal" : "Darrera";
+    }
+
+    galleryGrid.addEventListener("click", e => {
+      const card = e.target.closest(".bookmark-card");
+      if (!card) return;
+
+      const front = card.dataset.front || "";
+      const back = card.dataset.back || "";
+
+      if (e.target.closest(".js-back-btn")) {
+        if (!back) {
+          alert("Aquest punt de llibre no té imatge del darrera.");
+          return;
+        }
+        const showingBack = card.dataset.side === "back";
+        const nextUrl = showingBack ? front : back;
+        card.dataset.side = showingBack ? "front" : "back";
+        e.target.textContent = showingBack ? "Darrera" : "Frontal";
+
+        const photoBox = card.querySelector(".card-photo");
+        photoBox.classList.remove("img-missing");
+        photoBox.innerHTML = `<img class="js-card-img" src="${nextUrl}" loading="lazy" alt="" onerror="this.closest('.card-photo').classList.add('img-missing'); this.closest('.card-photo').textContent='Sense imatge a R2';" />`;
+        return;
+      }
+
+      if (e.target.closest(".js-zoom") || e.target.closest(".card-photo")) {
+        lbFront = front;
+        lbBack = back;
+        lightboxTitle.textContent = card.dataset.title || "";
+        lbSideBtn.style.display = lbBack ? "inline-block" : "none";
+        setLightboxSide(card.dataset.side === "back");
+        lbZoom = 1;
+        lbRotate = 0;
+        applyTransform();
+        lightbox.classList.add("open");
+      }
+    });
+
+    document.getElementById("lbRotate").addEventListener("click", () => {
+      lbRotate = (lbRotate + 90) % 360;
+      applyTransform();
+    });
+    document.getElementById("lbZoomIn").addEventListener("click", () => {
+      lbZoom = Math.min(4, +(lbZoom + 0.35).toFixed(2));
+      applyTransform();
+    });
+    document.getElementById("lbZoomOut").addEventListener("click", () => {
+      lbZoom = Math.max(1, +(lbZoom - 0.35).toFixed(2));
+      applyTransform();
+    });
+    document.getElementById("lbZoomReset").addEventListener("click", () => {
+      lbZoom = 1;
+      lbRotate = 0;
+      applyTransform();
+    });
+    lbSideBtn.addEventListener("click", () => {
+      if (lbBack) setLightboxSide(!lbShowingBack);
+    });
+    document.getElementById("lbClose").addEventListener("click", () => lightbox.classList.remove("open"));
+    lightbox.addEventListener("click", e => {
+      if (e.target === lightbox) lightbox.classList.remove("open");
+    });
+
     fetch("dades_albums.json")
       .then(r => (r.ok ? r.json() : Promise.reject()))
       .then(json => {
         if (json && typeof json === "object") {
           data = { ...fallbackData, ...json };
-          if (currentAlbum) renderAlbum(currentAlbum);
-          else if (searchInput.value.trim()) renderGlobalSearch();
+          if (currentAlbum) renderView();
+        }
+      })
+      .catch(() => {});
+
+    const TREE_URL = R2_BASE_URL
+      ? `${R2_BASE_URL.replace(/\/+$/, "")}/arbre.json`
+      : "arbre.json";
+
+    fetch(TREE_URL)
+      .then(r => (r.ok ? r.json() : Promise.reject()))
+      .then(json => {
+        if (json && typeof json === "object") {
+          treeData = json;
+          if (currentAlbum) renderView();
         }
       })
       .catch(() => {});
