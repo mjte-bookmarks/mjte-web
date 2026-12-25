@@ -547,7 +547,8 @@
 
     function resolveImageUrl(relPath) {
       if (!relPath) return "";
-      const encoded = relPath.split("/").map(seg => encodeURIComponent(seg)).join("/");
+      const cleaned = String(relPath).replace(/^\/?punts\//i, "").replace(/^\/+/, "");
+      const encoded = cleaned.split("/").map(seg => encodeURIComponent(seg)).join("/");
       return R2_BASE_URL ? `${R2_BASE_URL.replace(/\/+$/, "")}/${encoded}` : encoded;
     }
 
