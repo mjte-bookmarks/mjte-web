@@ -563,7 +563,9 @@
     function formatTitleAndAuthor(rawTitle = "") {
       return String(rawTitle)
         .replace(/^ed\.?\s*[^-]+-\s*\d+\s*/i, "")
+        .replace(/\)\s*0*\d+\s*$/, ")")
         .replace(/\s*\([^)]*\)\s*$/, "")
+        .replace(/\s*0*\d+\s*$/, "")
         .replace(/\.{2,}/g, " ")
         .replace(/\s+/g, " ")
         .trim();
@@ -571,10 +573,10 @@
 
     function extractPairInfo(rawPath = "") {
       const file = String(rawPath).split("/").pop().replace(/\.[^.]+$/, "");
-      const m = file.match(/^(.*?)[-_ ]0*(\d+)(?:\s+(.*))?$/);
+      const m = file.match(/^(.*?)[-_ )]?0*(\d+)(?:\s+(.*))?$/);
       if (!m) return null;
       const num = parseInt(m[2], 10);
-      const head = normalizeText(m[1] || "");
+      const head = normalizeText((m[1] || "").replace(/\(|\)/g, ""));
       const tail = normalizeText(m[3] || "");
       return {
         num,
@@ -592,14 +594,19 @@
       }));
 
       const evenByKey = new Map();
+      const evenByTitle = new Map();
       const usedEvenPaths = new Set();
 
       for (const it of rawList) {
         const src = it.frontal || it.darrera || it.nom;
         const info = extractPairInfo(src);
+        const cleanTitle = normalizeText(formatTitleAndAuthor(it.nom || src));
+
         if (info && info.isEven) {
           const k = `${info.pairKey}#${info.num}`;
-          if (!evenByKey.has(k)) evenByKey.set(k, it.frontal || it.darrera);
+          if (!evenByKey.has(k)) evenByKey.set(k, src);
+          if (cleanTitle && !evenByTitle.has(cleanTitle)) evenByTitle.set(cleanTitle, []);
+          if (cleanTitle) evenByTitle.get(cleanTitle).push({ num: info.num, src });
         }
       }
 
@@ -608,6 +615,7 @@
       for (const it of rawList) {
         const src = it.frontal || it.darrera || it.nom;
         const info = extractPairInfo(src);
+        const cleanTitle = normalizeText(formatTitleAndAuthor(it.nom || src));
 
         if (info && info.isEven) {
           continue;
@@ -617,10 +625,20 @@
         let darrera = it.darrera || "";
 
         if (!darrera && info && info.isOdd) {
-          const candidateEven =
+          let candidateEven =
             evenByKey.get(`${info.pairKey}#${info.num + 1}`) ||
             evenByKey.get(`${info.pairKey}#${info.num - 1}`) ||
             "";
+
+          if (!candidateEven && cleanTitle && evenByTitle.has(cleanTitle)) {
+            const candidates = evenByTitle.get(cleanTitle);
+            const match =
+              candidates.find(c => c.num === info.num + 1) ||
+              candidates.find(c => c.num === info.num - 1) ||
+              candidates[0];
+            if (match) candidateEven = match.src;
+          }
+
           if (candidateEven && candidateEven !== frontal) {
             darrera = candidateEven;
             usedEvenPaths.add(candidateEven);
@@ -635,7 +653,6 @@
         });
       }
 
-      // Si no hi ha cap senar en una carpeta i queden parells orfes, els mostrem per no deixar-la buida
       if (!paired.length && rawList.length) {
         for (const it of rawList) {
           const src = it.frontal || it.darrera || it.nom;
