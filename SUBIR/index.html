@@ -569,24 +569,102 @@
         .trim();
     }
 
-    function deduplicateItems(items = []) {
-      const map = new Map();
-      for (const it of items) {
-        const cleanKey = normalizeText(formatTitleAndAuthor(it.nom || ""));
-        const key = cleanKey || normalizeText(it.frontal || it.darrera || "");
-        if (!map.has(key)) {
-          map.set(key, {
-            nom: it.nom || "",
-            frontal: it.frontal || it.darrera || "",
-            darrera: it.darrera || ""
-          });
-        } else {
-          const prev = map.get(key);
-          if (!prev.frontal && it.frontal) prev.frontal = it.frontal;
-          if (!prev.darrera && it.darrera) prev.darrera = it.darrera;
+    function extractPairInfo(rawPath = "") {
+      const file = String(rawPath).split("/").pop().replace(/\.[^.]+$/, "");
+      const m = file.match(/^(.*?)[-_ ]0*(\d+)(?:\s+(.*))?$/);
+      if (!m) return null;
+      const num = parseInt(m[2], 10);
+      const head = normalizeText(m[1] || "");
+      const tail = normalizeText(m[3] || "");
+      return {
+        num,
+        isOdd: num % 2 === 1,
+        isEven: num % 2 === 0,
+        pairKey: `${head}|${tail}`
+      };
+    }
+
+    function buildPairedGalleryItems(items = []) {
+      const rawList = (items || []).map(it => ({
+        nom: it.nom || "",
+        frontal: it.frontal || "",
+        darrera: it.darrera || ""
+      }));
+
+      const evenByKey = new Map();
+      const usedEvenPaths = new Set();
+
+      for (const it of rawList) {
+        const src = it.frontal || it.darrera || it.nom;
+        const info = extractPairInfo(src);
+        if (info && info.isEven) {
+          const k = `${info.pairKey}#${info.num}`;
+          if (!evenByKey.has(k)) evenByKey.set(k, it.frontal || it.darrera);
         }
       }
-      return Array.from(map.values());
+
+      const paired = [];
+
+      for (const it of rawList) {
+        const src = it.frontal || it.darrera || it.nom;
+        const info = extractPairInfo(src);
+
+        if (info && info.isEven) {
+          continue;
+        }
+
+        let frontal = it.frontal || it.darrera || "";
+        let darrera = it.darrera || "";
+
+        if (!darrera && info && info.isOdd) {
+          const candidateEven =
+            evenByKey.get(`${info.pairKey}#${info.num + 1}`) ||
+            evenByKey.get(`${info.pairKey}#${info.num - 1}`) ||
+            "";
+          if (candidateEven && candidateEven !== frontal) {
+            darrera = candidateEven;
+            usedEvenPaths.add(candidateEven);
+          }
+        }
+
+        paired.push({
+          nom: it.nom || src,
+          frontal,
+          darrera,
+          _num: info ? info.num : Number.MAX_SAFE_INTEGER
+        });
+      }
+
+      // Si no hi ha cap senar en una carpeta i queden parells orfes, els mostrem per no deixar-la buida
+      if (!paired.length && rawList.length) {
+        for (const it of rawList) {
+          const src = it.frontal || it.darrera || it.nom;
+          if (usedEvenPaths.has(src)) continue;
+          const info = extractPairInfo(src);
+          paired.push({
+            nom: it.nom || src,
+            frontal: it.frontal || it.darrera || "",
+            darrera: it.darrera || "",
+            _num: info ? info.num : Number.MAX_SAFE_INTEGER
+          });
+        }
+      }
+
+      const byTitle = new Map();
+      for (const it of paired) {
+        const cleanTitle = normalizeText(formatTitleAndAuthor(it.nom));
+        const key = cleanTitle || normalizeText(it.frontal || it.darrera);
+        if (!byTitle.has(key)) {
+          byTitle.set(key, it);
+        } else {
+          const prev = byTitle.get(key);
+          if (!prev.frontal && it.frontal) prev.frontal = it.frontal;
+          if (!prev.darrera && it.darrera) prev.darrera = it.darrera;
+          if (it._num < prev._num) prev._num = it._num;
+        }
+      }
+
+      return Array.from(byTitle.values());
     }
 
     function sortItems(items = []) {
@@ -672,8 +750,8 @@
     }
 
     function renderGallery(items, queryNorm) {
-      const uniqueItems = deduplicateItems(items || []);
-      const filtered = uniqueItems.filter(it =>
+      const pairedItems = buildPairedGalleryItems(items || []);
+      const filtered = pairedItems.filter(it =>
         !queryNorm || normalizeText(it.nom || "").includes(queryNorm)
       );
       if (!filtered.length) {
@@ -682,11 +760,15 @@
         return;
       }
 
-      const sorted = [...filtered].sort((a, b) =>
-        sortSelect.value === "desc"
-          ? (b.nom || "").localeCompare(a.nom || "", "ca", { sensitivity: "base" })
-          : (a.nom || "").localeCompare(b.nom || "", "ca", { sensitivity: "base" })
-      );
+      const sorted = [...filtered].sort((a, b) => {
+        const titleA = formatTitleAndAuthor(a.nom || "");
+        const titleB = formatTitleAndAuthor(b.nom || "");
+        const cmp = sortSelect.value === "desc"
+          ? titleB.localeCompare(titleA, "ca", { sensitivity: "base" })
+          : titleA.localeCompare(titleB, "ca", { sensitivity: "base" });
+        if (cmp !== 0) return cmp;
+        return (a._num || 0) - (b._num || 0);
+      });
 
       galleryLabel.style.display = "block";
       galleryGrid.innerHTML = sorted.map((it, idx) => {
