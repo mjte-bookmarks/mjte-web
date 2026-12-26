@@ -664,6 +664,8 @@
         .replace(/\)\s*0*\d+\s*$/, ")")
         .replace(/\s*\([^)]*\)\s*$/, "")
         .replace(/\s*0*\d+\s*$/, "")
+        .replace(/\s+\d+\s+de(?:\s+\d+)?$/i, "")
+        .replace(/\s+de$/i, "")
         .replace(/\.{2,}/g, " ")
         .replace(/\s+/g, " ")
         .trim();
@@ -1031,11 +1033,9 @@
         const gNum = extractBaseGroupNum(it);
         const groupNum = String(gNum === Number.MAX_SAFE_INTEGER ? 0 : gNum).padStart(4, "0");
         const inheritedTitle = groupTitleMap.get(gNum) || "";
-        const baseTitle = (!rawBase || rawBase === ".")
-          ? (it._overview
-              ? (inheritedTitle ? `Puzle muntat ${groupNum} · ${inheritedTitle}` : `Puzle muntat ${groupNum}`)
-              : `Punt ${start + idx + 1}`)
-          : rawBase;
+        const baseTitle = it._overview
+          ? (inheritedTitle || ((!rawBase || rawBase === ".") ? `Puzle muntat ${groupNum}` : rawBase))
+          : ((!rawBase || rawBase === ".") ? `Punt ${start + idx + 1}` : rawBase);
         const seqNum = sortSelect.value === "desc"
           ? (sorted.length - (start + idx))
           : (start + idx + 1);
