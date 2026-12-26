@@ -281,7 +281,6 @@
     .folder-list li.has-sub::before { content: "📁 "; }
     .folder-list li.empty-msg { cursor: default; grid-column: 1 / -1; }
 
-    /* Graella compacta per escurçar la pàgina */
     .gallery-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
@@ -576,7 +575,6 @@
 
   <button id="scrollTopBtn" class="scroll-top-btn" type="button" aria-label="Torna a dalt">↑ Dalt</button>
 
-  <!-- Visor gran amb Girar, Zoom i Frontal / Darrera -->
   <div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
     <div id="lightboxTitle" class="lightbox-title"></div>
     <div class="lightbox-stage">
@@ -665,7 +663,7 @@
     }
 
     function buildPairedGalleryItems(items = []) {
-      const rawList = (items || []).map(it => ({
+      const rawList = (Array.isArray(items) ? items : []).map(it => ({
         nom: it.nom || "",
         frontal: it.frontal || "",
         darrera: it.darrera || ""
@@ -743,21 +741,16 @@
         }
       }
 
-      const byTitle = new Map();
+      const seenPaths = new Set();
+      const uniquePairs = [];
       for (const it of paired) {
-        const cleanTitle = normalizeText(formatTitleAndAuthor(it.nom));
-        const key = cleanTitle || normalizeText(it.frontal || it.darrera);
-        if (!byTitle.has(key)) {
-          byTitle.set(key, it);
-        } else {
-          const prev = byTitle.get(key);
-          if (!prev.frontal && it.frontal) prev.frontal = it.frontal;
-          if (!prev.darrera && it.darrera) prev.darrera = it.darrera;
-          if (it._num < prev._num) prev._num = it._num;
-        }
+        const key = `${it.frontal || ""}|${it.darrera || ""}|${it._num}`;
+        if (seenPaths.has(key)) continue;
+        seenPaths.add(key);
+        uniquePairs.push(it);
       }
 
-      return Array.from(byTitle.values());
+      return uniquePairs;
     }
 
     function isSalamandraPath() {
