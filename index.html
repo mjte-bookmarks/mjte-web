@@ -84,7 +84,9 @@
     .album-card img {
       width: 100%;
       height: 320px;
-      object-fit: cover;
+      object-fit: contain;
+      padding: 16px;
+      background: #fcfbf8;
       border-radius: 8px;
       display: block;
     }
@@ -798,8 +800,26 @@
       });
     }
 
+    function isNumberedTematicPath() {
+      if (currentAlbum !== "tematic") return false;
+      return currentPath.some(seg => {
+        const norm = normalizeText(seg);
+        return (
+          norm.includes("espectaculos") ||
+          norm.includes("espectacles") ||
+          norm.includes("liceu") ||
+          norm.includes("petit liceu")
+        );
+      });
+    }
+
+    function isNumberedFolderPath() {
+      return isNumberedEditorialPath() || isNumberedTematicPath();
+    }
+
     function shouldStripRefInCurrentAlbum() {
-      if (currentAlbum === "tematic" || currentAlbum === "mjte") return true;
+      if (currentAlbum === "mjte") return true;
+      if (currentAlbum === "tematic") return !isNumberedTematicPath();
       return currentAlbum === "editorials" && !isNumberedEditorialPath();
     }
 
@@ -983,7 +1003,7 @@
         return;
       }
 
-      const numberedMode = isNumberedEditorialPath();
+      const numberedMode = isNumberedFolderPath();
       const hasOverviewInFolder = filtered.some(it => it._overview);
       const groupNumberedMode = numberedMode || hasOverviewInFolder;
 
