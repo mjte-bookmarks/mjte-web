@@ -940,12 +940,10 @@
         const frontUrl = resolveImageUrl(it.frontal || it.darrera);
         const backUrl = it.darrera ? resolveImageUrl(it.darrera) : "";
         const baseTitle = formatTitleAndAuthor(it.nom || `Punt ${start + idx + 1}`);
-        const refNum = extractReferenceNum(it);
-        const correlativeNum = (it._num && it._num < Number.MAX_SAFE_INTEGER)
-          ? Math.floor((it._num + 1) / 2)
+        const seqNum = sortSelect.value === "desc"
+          ? (sorted.length - (start + idx))
           : (start + idx + 1);
-        const shownNum = refNum < Number.MAX_SAFE_INTEGER ? refNum : correlativeNum;
-        const displayTitle = numberedMode ? `${shownNum} - ${baseTitle}` : baseTitle;
+        const displayTitle = numberedMode ? `${seqNum} - ${baseTitle}` : baseTitle;
 
         return `
           <article class="bookmark-card" data-front="${frontUrl}" data-back="${backUrl}" data-side="front" data-title="${displayTitle}">
