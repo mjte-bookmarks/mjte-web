@@ -22,28 +22,28 @@
       background: var(--bg);
       color: var(--ink);
     }
-    .wrap { max-width: 1140px; margin: 0 auto; padding: 28px 20px 48px; }
+    .wrap { max-width: 1140px; margin: 0 auto; padding: 24px 18px 48px; }
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 20px;
       border-bottom: 1px solid var(--border);
-      padding-bottom: 18px;
+      padding-bottom: 16px;
       flex-wrap: wrap;
     }
     .brand { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-    .brand img { height: 130px; max-height: 150px; width: auto; display: block; }
-    .brand-sub { font-size: 1.25rem; font-weight: 700; color: var(--ink); letter-spacing: 0.02em; }
+    .brand img { height: 110px; max-height: 130px; width: auto; display: block; }
+    .brand-sub { font-size: 1.15rem; font-weight: 700; color: var(--ink); letter-spacing: 0.02em; }
     .title-box { text-align: right; }
-    .title-box h1 { margin: 0; font-size: 1.5rem; font-weight: 600; }
+    .title-box h1 { margin: 0; font-size: 1.45rem; font-weight: 600; }
     .title-box p { margin: 4px 0 0; font-style: italic; color: var(--muted); }
 
     .toolbar {
       display: flex;
       justify-content: center;
       gap: 10px;
-      margin: 24px 0 30px;
+      margin: 20px 0 24px;
       flex-wrap: wrap;
     }
     .toolbar input, .toolbar select, .toolbar button {
@@ -54,13 +54,14 @@
       color: var(--ink);
       font-size: 0.95rem;
     }
-    .toolbar input { min-width: 280px; }
+    .toolbar input { min-width: 260px; }
     .toolbar button { cursor: pointer; font-weight: 600; }
+    .toolbar button:hover { border-color: var(--accent); color: var(--accent); }
 
     .albums {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 24px;
+      gap: 20px;
       align-items: start;
     }
     @media (max-width: 820px) {
@@ -71,7 +72,7 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px;
+      padding: 12px;
       text-align: center;
       cursor: pointer;
       transition: transform 0.18s ease, box-shadow 0.18s ease;
@@ -82,21 +83,20 @@
     }
     .album-card img {
       width: 100%;
-      height: 360px;
+      height: 320px;
       object-fit: cover;
       border-radius: 8px;
       display: block;
     }
     .album-name { margin-top: 10px; font-weight: 700; font-size: 1.05rem; }
 
-    /* Resultats globals des de la portada */
     .search-results {
       display: none;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 24px;
+      padding: 18px;
+      margin-bottom: 22px;
     }
     .search-results.active { display: block; }
     .search-results-head {
@@ -143,30 +143,39 @@
       letter-spacing: 0.04em;
       color: var(--accent);
     }
+    .result-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
 
     .subview {
       display: none;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 22px;
+      padding: 18px;
     }
     .subview.active { display: block; }
 
-    /* Botó "Tornar als àlbums" més gran i cridaner */
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
     .back-btn {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 12px 20px;
+      padding: 10px 16px;
       border: none;
       border-radius: 10px;
       background: var(--accent);
       color: var(--accent-ink);
-      font-size: 1rem;
+      font-size: 0.95rem;
       font-weight: 700;
       cursor: pointer;
-      margin-bottom: 18px;
       box-shadow: 0 4px 12px rgba(30, 77, 59, 0.22);
       transition: background 0.15s ease, transform 0.15s ease;
     }
@@ -174,30 +183,47 @@
       background: var(--accent-hover);
       transform: translateY(-1px);
     }
-
-    /* 5 àlbums destacats dins d'Editorials */
-    .featured-section {
-      margin: 14px 0 28px;
-    }
-    .section-label {
+    .breadcrumb {
       font-size: 0.92rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .breadcrumb button {
+      background: none;
+      border: none;
+      padding: 2px 4px;
+      color: var(--accent);
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.92rem;
+      border-radius: 4px;
+    }
+    .breadcrumb button:hover { text-decoration: underline; }
+
+    .featured-section { margin: 12px 0 24px; }
+    .section-label {
+      font-size: 0.9rem;
       font-weight: 700;
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      margin: 0 0 12px;
+      margin: 16px 0 10px;
     }
     .featured-grid {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 14px;
     }
     .featured-card {
       background: #fcfbf8;
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px;
+      padding: 9px;
       text-align: center;
+      cursor: pointer;
       transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
     .featured-card:hover {
@@ -226,23 +252,13 @@
       border-radius: 7px;
       display: block;
     }
-    .featured-title {
-      margin-top: 8px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: var(--ink);
-    }
-    .featured-meta {
-      margin-top: 2px;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
+    .featured-title { margin-top: 8px; font-size: 0.92rem; font-weight: 700; color: var(--ink); }
+    .featured-meta { margin-top: 2px; font-size: 0.76rem; color: var(--muted); }
 
-    /* Llistat general */
     .folder-list {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 8px;
       list-style: none;
       padding: 0;
       margin: 0;
@@ -254,30 +270,227 @@
     .folder-list li {
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 9px 11px;
+      padding: 8px 10px;
       background: #fcfbf8;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .folder-list li:hover {
+      border-color: var(--accent);
+      background: #f0f5f2;
+    }
+    .folder-list li.has-sub::before { content: "📁 "; }
+    .folder-list li.empty-msg { cursor: default; grid-column: 1 / -1; }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .bookmark-card {
+      background: #fcfbf8;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .card-photo {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      border-radius: 7px;
+      overflow: hidden;
+      background: #ece9e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-in;
+      position: relative;
+    }
+    .card-photo.img-missing {
+      background: #f3f4f6;
+      color: var(--muted);
+      font-size: 0.78rem;
+      padding: 8px;
+      text-align: center;
+    }
+    .card-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .bookmark-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-align: center;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      overflow-wrap: anywhere;
+      line-height: 1.3;
+      min-height: 2.5em;
+      max-width: 100%;
+    }
+    .bookmark-actions {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .btn-mini {
+      flex: 1 1 auto;
+      padding: 5px 8px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .btn-mini:hover {
+      border-color: var(--accent);
+      color: var(--accent);
     }
 
-    @media (max-width: 980px) {
-      .featured-grid,
-      .folder-list.editorials-compact {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-top: 18px;
+      flex-wrap: wrap;
     }
-    @media (max-width: 600px) {
+    .pagination button {
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--ink);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pagination button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    .pagination-select-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .pagination select {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pagination-info {
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .scroll-top-btn {
+      position: fixed;
+      right: 20px;
+      bottom: 22px;
+      z-index: 900;
+      display: none;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(30, 77, 59, 0.28);
+    }
+    .scroll-top-btn.visible { display: inline-flex; align-items: center; gap: 6px; }
+    .scroll-top-btn:hover { background: var(--accent-hover); }
+
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 22, 19, 0.88);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 20px;
+      gap: 14px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-stage {
+      width: min(92vw, 760px);
+      height: min(74vh, 720px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+    }
+    .lightbox-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 8px;
+      transition: transform 0.2s ease;
+      transform-origin: center center;
+    }
+    .lightbox-controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+    }
+    .lightbox-controls button {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--ink);
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .lightbox-controls button:hover { background: #e3dfd6; }
+    .lightbox-title { color: #f7f5f0; font-size: 0.95rem; font-weight: 600; }
+
+    @media (max-width: 980px) {
+      .folder-list.editorials-compact { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .wrap { padding: 16px 12px 68px; }
+      .brand img { height: 84px; }
+      .toolbar input { min-width: 100%; }
       .featured-grid,
-      .folder-list.editorials-compact {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
+      .folder-list.editorials-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .bookmark-card { padding: 6px; }
+      .btn-mini { padding: 5px 6px; font-size: 0.72rem; }
+      .scroll-top-btn { right: 14px; bottom: 16px; padding: 9px 12px; font-size: 0.82rem; }
     }
 
     footer {
-      margin-top: 44px;
-      padding-top: 18px;
+      margin-top: 36px;
+      padding-top: 16px;
       border-top: 1px solid var(--border);
       text-align: center;
       color: var(--muted);
@@ -301,12 +514,13 @@
     </header>
 
     <div class="toolbar">
-      <input id="searchInput" type="search" placeholder="Cerca àlbum o carpeta..." />
+      <input id="searchInput" type="search" placeholder="Cerca àlbum, carpeta, títol o autor..." />
       <select id="sortSelect">
         <option value="asc">Ordenar A–Z</option>
         <option value="desc">Ordenar Z–A</option>
       </select>
       <button id="helpBtn" type="button">?</button>
+      <button id="repeatsBtn" type="button" onclick="showInfo('Repetits')">Repetits</button>
     </div>
 
     <main>
@@ -334,14 +548,23 @@
       </section>
 
       <section id="subview" class="subview">
-        <button id="backBtn" class="back-btn" type="button">← Tornar als àlbums</button>
-        <h2 id="subviewTitle"></h2>
+        <div class="nav-bar">
+          <button id="backBtn" class="back-btn" type="button">← Tornar als àlbums</button>
+          <div id="breadcrumb" class="breadcrumb"></div>
+        </div>
+        <h2 id="subviewTitle" style="margin-top:0;"></h2>
+
         <div id="featuredEditorials" class="featured-section" style="display:none;">
           <p class="section-label">Editorials destacades</p>
           <div id="featuredEditorialsGrid" class="featured-grid"></div>
         </div>
-        <p id="generalListLabel" class="section-label" style="display:none;">Llistat general</p>
+
+        <p id="generalListLabel" class="section-label" style="display:none;">Carpetes i subcarpetes</p>
         <ul id="folderList" class="folder-list"></ul>
+
+        <p id="galleryLabel" class="section-label" style="display:none;">Punts de llibre</p>
+        <div id="galleryGrid" class="gallery-grid"></div>
+        <nav id="pagination" class="pagination" aria-label="Paginació de punts de llibre" style="display:none;"></nav>
       </section>
     </main>
 
@@ -349,28 +572,37 @@
       <div>
         <a href="#qui-som" onclick="showInfo('Qui som');return false;">Qui som</a> ·
         <a href="#origen" onclick="showInfo('Origen de MJTE');return false;">Origen de MJTE</a> ·
-        <a href="#repetits" onclick="showInfo('Repetits');return false;">Repetits</a> ·
         <a href="#contacte" onclick="showInfo('Contacte');return false;">Contacte</a>
       </div>
       <div style="margin-top:8px;">© MJTE — Maria José i Enric</div>
     </footer>
   </div>
 
+  <button id="scrollTopBtn" class="scroll-top-btn" type="button" aria-label="Torna a dalt">↑ Dalt</button>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
+    <div id="lightboxTitle" class="lightbox-title"></div>
+    <div class="lightbox-stage">
+      <img id="lightboxImg" src="" alt="Punt de llibre" />
+    </div>
+    <div class="lightbox-controls">
+      <button type="button" id="lbRotate">↻ Girar</button>
+      <button type="button" id="lbZoomOut">− Zoom</button>
+      <button type="button" id="lbZoomReset">100%</button>
+      <button type="button" id="lbZoomIn">+ Zoom</button>
+      <button type="button" id="lbSide">Darrera</button>
+      <button type="button" id="lbClose">✕ Tancar</button>
+    </div>
+  </div>
+
   <script>
+    const R2_BASE_URL = "https://pub-95f083f69a594b05b2acffea16da9cfc.r2.dev";
+    const PAGE_SIZE = 50;
+
     const fallbackData = {
-      editorials: [
-        "Ed. Planeta",
-        "Ed. Anagrama",
-        "Ed. Tusquets",
-        "Ed. Destino",
-        "Ed. Libros del Asteroide",
-        "Ed. Impedimenta",
-        "Ed. Reino de Cordelia",
-        "Ed. Salamandra",
-        "Ed. Satori"
-      ],
-      tematic: ["Animals", "Art", "Cinema", "Música"],
-      mjte: ["Sèrie 01", "Sèrie 02", "Especials"]
+      editorials: [],
+      tematic: [],
+      mjte: []
     };
 
     const ALBUM_NAMES = {
@@ -381,6 +613,7 @@
 
     const FEATURED_EDITORIALS = [
       { label: "Libros del Asteroide", img: "img/ed_asteroide.jpg" },
+      { label: "Hermida", img: "img/ed_hermida.jpg" },
       { label: "Impedimenta", img: "img/ed_impedimenta.jpg" },
       { label: "Reino de Cordelia", img: "img/ed_cordelia.jpg" },
       { label: "Salamandra", img: "img/ed_salamandra.jpg" },
@@ -388,34 +621,193 @@
     ];
 
     let data = fallbackData;
+    let treeData = null;
     let currentAlbum = null;
+    let currentPath = [];
+    let currentPage = 1;
+
+    function resolveImageUrl(relPath) {
+      if (!relPath) return "";
+      const cleaned = String(relPath).replace(/^\/?punts\//i, "").replace(/^\/+/, "");
+      const encoded = cleaned.split("/").map(seg => encodeURIComponent(seg)).join("/");
+      return R2_BASE_URL ? `${R2_BASE_URL.replace(/\/+$/, "")}/${encoded}` : encoded;
+    }
 
     function normalizeText(str = "") {
-      return str
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .trim();
+      return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
     }
 
     function stripEditorialPrefix(name = "") {
       return name.replace(/^ed\.?\s+/i, "").trim();
     }
 
+    function formatTitleAndAuthor(rawTitle = "", options = {}) {
+      const stripRef = Boolean(options.stripRef);
+      let cleaned = String(rawTitle)
+        .replace(/^ed\.?\s*[^-]+-\s*\d+\s*/i, "")
+        .replace(/\)\s*0*\d+\s*$/, ")")
+        .replace(/\s*\([^)]*\)\s*$/, "")
+        .replace(/\s*0*\d+\s*$/, "")
+        .replace(/\.{2,}/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (stripRef) {
+        cleaned = cleaned
+          .replace(/^(?:ref\.?\s*)?\d+\s*[-–—:·]\s*/i, "")
+          .replace(/\s*[-–—]\s*(?:ref\.?\s*)?\d+(?=\s*[-–—]|$)/gi, " ")
+          .replace(/\s{2,}/g, " ")
+          .trim();
+      }
+      return cleaned;
+    }
+
+    function extractPairInfo(rawPath = "") {
+      const file = String(rawPath).split("/").pop().replace(/\.[^.]+$/, "");
+      const m = file.match(/^(.*?)[-_ )]?0*(\d+)(?:\s+(.*))?$/);
+      if (!m) return null;
+      const num = parseInt(m[2], 10);
+      const head = normalizeText((m[1] || "").replace(/\(|\)/g, ""));
+      const tail = normalizeText(m[3] || "");
+      return {
+        num,
+        isOdd: num % 2 === 1,
+        isEven: num % 2 === 0,
+        pairKey: `${head}|${tail}`
+      };
+    }
+
+    function buildPairedGalleryItems(items = []) {
+      const rawList = (Array.isArray(items) ? items : []).map(it => ({
+        nom: it.nom || "",
+        frontal: it.frontal || "",
+        darrera: it.darrera || ""
+      }));
+
+      const evenByKey = new Map();
+      const evenByTitle = new Map();
+      const usedEvenPaths = new Set();
+
+      for (const it of rawList) {
+        const src = it.frontal || it.darrera || it.nom;
+        const info = extractPairInfo(src);
+        const cleanTitle = normalizeText(formatTitleAndAuthor(it.nom || src));
+
+        if (info && info.isEven) {
+          const k = `${info.pairKey}#${info.num}`;
+          if (!evenByKey.has(k)) evenByKey.set(k, src);
+          if (cleanTitle && !evenByTitle.has(cleanTitle)) evenByTitle.set(cleanTitle, []);
+          if (cleanTitle) evenByTitle.get(cleanTitle).push({ num: info.num, src });
+        }
+      }
+
+      const paired = [];
+
+      for (const it of rawList) {
+        const src = it.frontal || it.darrera || it.nom;
+        const info = extractPairInfo(src);
+        const cleanTitle = normalizeText(formatTitleAndAuthor(it.nom || src));
+
+        if (info && info.isEven) continue;
+
+        let frontal = it.frontal || it.darrera || "";
+        let darrera = it.darrera || "";
+
+        if (!darrera && info && info.isOdd) {
+          let candidateEven =
+            evenByKey.get(`${info.pairKey}#${info.num + 1}`) ||
+            evenByKey.get(`${info.pairKey}#${info.num - 1}`) ||
+            "";
+
+          if (!candidateEven && cleanTitle && evenByTitle.has(cleanTitle)) {
+            const candidates = evenByTitle.get(cleanTitle);
+            const match =
+              candidates.find(c => c.num === info.num + 1) ||
+              candidates.find(c => c.num === info.num - 1) ||
+              candidates[0];
+            if (match) candidateEven = match.src;
+          }
+
+          if (candidateEven && candidateEven !== frontal) {
+            darrera = candidateEven;
+            usedEvenPaths.add(candidateEven);
+          }
+        }
+
+        paired.push({
+          nom: it.nom || src,
+          frontal,
+          darrera,
+          _num: info ? info.num : Number.MAX_SAFE_INTEGER
+        });
+      }
+
+      if (!paired.length && rawList.length) {
+        for (const it of rawList) {
+          const src = it.frontal || it.darrera || it.nom;
+          if (usedEvenPaths.has(src)) continue;
+          const info = extractPairInfo(src);
+          paired.push({
+            nom: it.nom || src,
+            frontal: it.frontal || it.darrera || "",
+            darrera: it.darrera || "",
+            _num: info ? info.num : Number.MAX_SAFE_INTEGER
+          });
+        }
+      }
+
+      const seenPaths = new Set();
+      const uniquePairs = [];
+      for (const it of paired) {
+        const key = `${it.frontal || ""}|${it.darrera || ""}|${it._num}`;
+        if (seenPaths.has(key)) continue;
+        seenPaths.add(key);
+        uniquePairs.push(it);
+      }
+
+      return uniquePairs;
+    }
+
+    function isNumberedEditorialPath() {
+      if (currentAlbum !== "editorials") return false;
+      return currentPath.some(seg => {
+        const norm = normalizeText(stripEditorialPrefix(seg));
+        return norm.includes("salamandra") || norm.includes("anagrama");
+      });
+    }
+
+    function shouldStripRefInCurrentAlbum() {
+      if (currentAlbum === "tematic" || currentAlbum === "mjte") return true;
+      return currentAlbum === "editorials" && !isNumberedEditorialPath();
+    }
+
+    function extractReferenceNum(item) {
+      const fromFile = extractPairInfo(item.frontal || item.darrera || item.nom);
+      if (fromFile && Number.isFinite(fromFile.num)) return fromFile.num;
+
+      const text = String(item.nom || "");
+      const m = text.match(/(?:^|[\s\-–—(])0*(\d{1,4})(?:[\s\-–—).]|$)/);
+      if (m) return parseInt(m[1], 10);
+      return Number.MAX_SAFE_INTEGER;
+    }
+
     function sortItems(items = []) {
-      const copy = [...items];
-      copy.sort((a, b) =>
+      return [...items].sort((a, b) =>
         sortSelect.value === "desc"
           ? b.localeCompare(a, "ca", { sensitivity: "base" })
           : a.localeCompare(b, "ca", { sensitivity: "base" })
       );
-      return copy;
     }
 
     const albumsGrid = document.getElementById("albumsGrid");
     const subview = document.getElementById("subview");
     const subviewTitle = document.getElementById("subviewTitle");
+    const backBtn = document.getElementById("backBtn");
+    const breadcrumb = document.getElementById("breadcrumb");
     const folderList = document.getElementById("folderList");
+    const galleryGrid = document.getElementById("galleryGrid");
+    const galleryLabel = document.getElementById("galleryLabel");
+    const paginationEl = document.getElementById("pagination");
     const featuredEditorials = document.getElementById("featuredEditorials");
     const featuredEditorialsGrid = document.getElementById("featuredEditorialsGrid");
     const generalListLabel = document.getElementById("generalListLabel");
@@ -425,15 +817,50 @@
     const searchInput = document.getElementById("searchInput");
     const sortSelect = document.getElementById("sortSelect");
 
+    function getNodeAt(albumKey, path) {
+      if (!treeData || !treeData[albumKey]) return null;
+      if (path.length === 0) return { subcarpetes: treeData[albumKey], items: [] };
+      let node = treeData[albumKey][path[0]];
+      for (let i = 1; i < path.length && node; i++) {
+        node = node.subcarpetes ? node.subcarpetes[path[i]] : null;
+      }
+      return node || null;
+    }
+
+    function getSubfolderNames(node) {
+      if (!node || !node.subcarpetes) return [];
+      return Object.keys(node.subcarpetes);
+    }
+
+    function renderBreadcrumb() {
+      if (!currentAlbum) {
+        breadcrumb.innerHTML = "";
+        return;
+      }
+      const parts = [];
+      parts.push(`<button type="button" data-depth="-1">${ALBUM_NAMES[currentAlbum]}</button>`);
+      currentPath.forEach((seg, idx) => {
+        const display = currentAlbum === "editorials" && idx === 0 ? stripEditorialPrefix(seg) : seg;
+        parts.push(`<span>/</span><button type="button" data-depth="${idx}">${display}</button>`);
+      });
+      breadcrumb.innerHTML = parts.join(" ");
+    }
+
     function renderFeaturedEditorials(allEditorials, queryNorm) {
-      const cards = FEATURED_EDITORIALS.map(item => {
+      const orderedFeatured = [...FEATURED_EDITORIALS].sort((a, b) =>
+        sortSelect.value === "desc"
+          ? b.label.localeCompare(a.label, "ca", { sensitivity: "base" })
+          : a.label.localeCompare(b.label, "ca", { sensitivity: "base" })
+      );
+
+      const cards = orderedFeatured.map(item => {
         const targetNorm = normalizeText(item.label);
         const match = allEditorials.find(raw => normalizeText(stripEditorialPrefix(raw)) === targetNorm);
         const visible = !queryNorm || targetNorm.includes(queryNorm) || (match && normalizeText(match).includes(queryNorm));
         if (!visible) return "";
 
         return `
-          <article class="featured-card" title="${item.label}">
+          <article class="featured-card" data-open="${match || ""}" title="${item.label}">
             <div class="featured-thumb">
               <img src="${item.img}" alt="${item.label}" onerror="this.remove(); this.parentElement.textContent='${item.label.replace(/'/g, "\\'")}';" />
             </div>
@@ -447,38 +874,242 @@
       featuredEditorials.style.display = cards.length ? "block" : "none";
     }
 
-    function renderAlbum(albumKey) {
-      currentAlbum = albumKey;
+    function goToPage(page) {
+      currentPage = page;
+      renderView();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderPagination(totalItems, totalPages) {
+      if (totalPages <= 1) {
+        paginationEl.style.display = "none";
+        paginationEl.innerHTML = "";
+        return;
+      }
+
+      const optionsHtml = Array.from({ length: totalPages }, (_, i) => {
+        const p = i + 1;
+        return `<option value="${p}" ${p === currentPage ? "selected" : ""}>Pàgina ${p}</option>`;
+      }).join("");
+
+      paginationEl.style.display = "flex";
+      paginationEl.innerHTML = `
+        <button type="button" id="prevPageBtn" ${currentPage <= 1 ? "disabled" : ""}>← Anterior</button>
+        <label class="pagination-select-wrap">
+          <span>Anar a:</span>
+          <select id="pageJumpSelect" aria-label="Selecciona la pàgina">${optionsHtml}</select>
+          <span>de ${totalPages}</span>
+        </label>
+        <button type="button" id="nextPageBtn" ${currentPage >= totalPages ? "disabled" : ""}>Següent →</button>
+        <span class="pagination-info">(${totalItems} punts)</span>
+      `;
+
+      document.getElementById("prevPageBtn").addEventListener("click", () => {
+        if (currentPage > 1) goToPage(currentPage - 1);
+      });
+      document.getElementById("nextPageBtn").addEventListener("click", () => {
+        if (currentPage < totalPages) goToPage(currentPage + 1);
+      });
+      document.getElementById("pageJumpSelect").addEventListener("change", e => {
+        const target = parseInt(e.target.value, 10);
+        if (target >= 1 && target <= totalPages && target !== currentPage) {
+          goToPage(target);
+        }
+      });
+    }
+
+    function renderGallery(items, queryNorm) {
+      const pairedItems = buildPairedGalleryItems(items || []);
+      const stripRef = shouldStripRefInCurrentAlbum();
+      const filtered = pairedItems.filter(it => {
+        if (!queryNorm) return true;
+        const hay = [
+          it.nom || "",
+          formatTitleAndAuthor(it.nom || "", { stripRef }),
+          it.frontal || "",
+          it.darrera || ""
+        ].join(" ");
+        return normalizeText(hay).includes(queryNorm);
+      });
+      if (!filtered.length) {
+        galleryLabel.style.display = "none";
+        galleryGrid.innerHTML = "";
+        paginationEl.style.display = "none";
+        return;
+      }
+
+      const numberedMode = isNumberedEditorialPath();
+
+      const sorted = [...filtered].sort((a, b) => {
+        if (numberedMode) {
+          const refA = extractReferenceNum(a);
+          const refB = extractReferenceNum(b);
+          if (refA !== refB) {
+            return sortSelect.value === "desc" ? refB - refA : refA - refB;
+          }
+          return (a.nom || "").localeCompare(b.nom || "", "ca", { sensitivity: "base" });
+        }
+        const titleA = formatTitleAndAuthor(a.nom || "", { stripRef });
+        const titleB = formatTitleAndAuthor(b.nom || "", { stripRef });
+        const cmp = sortSelect.value === "desc"
+          ? titleB.localeCompare(titleA, "ca", { sensitivity: "base" })
+          : titleA.localeCompare(titleB, "ca", { sensitivity: "base" });
+        if (cmp !== 0) return cmp;
+        return (a._num || 0) - (b._num || 0);
+      });
+
+      const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+      currentPage = Math.min(Math.max(1, currentPage), totalPages);
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const pageItems = sorted.slice(start, start + PAGE_SIZE);
+
+      galleryLabel.style.display = "block";
+      galleryGrid.innerHTML = pageItems.map((it, idx) => {
+        const frontUrl = resolveImageUrl(it.frontal || it.darrera);
+        const backUrl = it.darrera ? resolveImageUrl(it.darrera) : "";
+        const baseTitle = formatTitleAndAuthor(it.nom || `Punt ${start + idx + 1}`, { stripRef });
+        const seqNum = sortSelect.value === "desc"
+          ? (sorted.length - (start + idx))
+          : (start + idx + 1);
+        const displayTitle = numberedMode ? `${seqNum} - ${baseTitle}` : baseTitle;
+
+        return `
+          <article class="bookmark-card" data-front="${frontUrl}" data-back="${backUrl}" data-side="front" data-title="${displayTitle}">
+            <div class="card-photo" title="Fes clic per ampliar">
+              <img class="js-card-img" src="${frontUrl}" loading="lazy" alt="" onerror="this.closest('.card-photo').classList.add('img-missing'); this.closest('.card-photo').textContent='Sense imatge a R2';" />
+            </div>
+            <div class="bookmark-title" title="${displayTitle}">${displayTitle}</div>
+            <div class="bookmark-actions">
+              <button type="button" class="btn-mini js-back-btn">Darrera</button>
+              <button type="button" class="btn-mini js-zoom">🔍 Zoom</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      renderPagination(sorted.length, totalPages);
+    }
+
+    function renderView() {
+      if (!currentAlbum) {
+        subview.classList.remove("active");
+        handleSearchOrSort();
+        return;
+      }
+
       searchResults.classList.remove("active");
       albumsGrid.style.display = "none";
       subview.classList.add("active");
 
-      subviewTitle.textContent = ALBUM_NAMES[albumKey] || albumKey;
-      const q = normalizeText(searchInput.value);
-      const rawItems = data[albumKey] || [];
+      const isRoot = currentPath.length === 0;
+      backBtn.textContent = isRoot
+        ? "← Tornar als àlbums"
+        : `← Tornar a ${currentPath.length === 1 ? ALBUM_NAMES[currentAlbum] : currentPath[currentPath.length - 2]}`;
 
-      if (albumKey === "editorials") {
-        renderFeaturedEditorials(rawItems, q);
+      renderBreadcrumb();
+
+      const lastLabel = isRoot
+        ? ALBUM_NAMES[currentAlbum]
+        : (currentAlbum === "editorials" && currentPath.length === 1
+            ? stripEditorialPrefix(currentPath[0])
+            : currentPath[currentPath.length - 1]);
+      subviewTitle.textContent = lastLabel;
+
+      const q = normalizeText(searchInput.value);
+      const node = getNodeAt(currentAlbum, currentPath);
+
+      const rootNames = node ? getSubfolderNames(node) : (data[currentAlbum] || []);
+      if (currentAlbum === "editorials" && isRoot) {
+        renderFeaturedEditorials(rootNames, q);
         generalListLabel.style.display = "block";
         folderList.classList.add("editorials-compact");
       } else {
         featuredEditorials.style.display = "none";
-        generalListLabel.style.display = "none";
+        generalListLabel.style.display = rootNames.length ? "block" : "none";
         folderList.classList.remove("editorials-compact");
       }
 
-      const filtered = rawItems.filter(n => {
-        const clean = albumKey === "editorials" ? stripEditorialPrefix(n) : n;
+      const rawFolderNames = node ? getSubfolderNames(node) : (isRoot ? (data[currentAlbum] || []) : []);
+      const filteredFolders = rawFolderNames.filter(n => {
+        const clean = currentAlbum === "editorials" && isRoot ? stripEditorialPrefix(n) : n;
         return !q || normalizeText(n).includes(q) || normalizeText(clean).includes(q);
       });
+      const sortedFolders = sortItems(filteredFolders);
 
-      const sorted = sortItems(filtered);
-      folderList.innerHTML = sorted.length
-        ? sorted.map(n => {
-            const displayName = albumKey === "editorials" ? stripEditorialPrefix(n) : n;
-            return `<li title="${displayName}">${displayName}</li>`;
-          }).join("")
-        : "<li>No hi ha coincidències.</li>";
+      if (sortedFolders.length) {
+        folderList.style.display = "grid";
+        folderList.innerHTML = sortedFolders.map(raw => {
+          const displayName = currentAlbum === "editorials" && isRoot ? stripEditorialPrefix(raw) : raw;
+          const child = node && node.subcarpetes ? node.subcarpetes[raw] : null;
+          const hasSub = child && getSubfolderNames(child).length > 0;
+          return `<li data-folder="${raw}" class="${hasSub ? "has-sub" : ""}" title="${displayName}">${displayName}</li>`;
+        }).join("");
+      } else if (!node || !(node.items && node.items.length)) {
+        folderList.style.display = "grid";
+        folderList.innerHTML = `<li class="empty-msg">No hi ha coincidències ni subcarpetes (o falta publicar <code>arbre.json</code> a R2).</li>`;
+      } else {
+        folderList.style.display = "none";
+        folderList.innerHTML = "";
+      }
+
+      renderGallery(node ? node.items : [], q);
+    }
+
+    function openAlbum(albumKey) {
+      currentAlbum = albumKey;
+      currentPath = [];
+      currentPage = 1;
+      searchInput.value = "";
+      renderView();
+    }
+
+    function collectTreeMatches(albumKey, albumLabel, rootMap, q, out) {
+      if (!rootMap || typeof rootMap !== "object") return;
+      const walk = (node, path) => {
+        if (!node || typeof node !== "object") return;
+        const rawFolder = path[path.length - 1] || "";
+        const cleanFolder = albumKey === "editorials" && path.length === 1
+          ? stripEditorialPrefix(rawFolder)
+          : rawFolder;
+
+        if (rawFolder && (normalizeText(rawFolder).includes(q) || normalizeText(cleanFolder).includes(q))) {
+          out.push({
+            albumKey,
+            albumLabel,
+            path: [...path],
+            label: cleanFolder,
+            sub: path.length > 1 ? path.slice(0, -1).join(" / ") : "Carpeta"
+          });
+        }
+
+        if (Array.isArray(node.items)) {
+          const stripRef = albumKey === "tematic" || albumKey === "mjte";
+          for (const it of node.items) {
+            const rawName = it.nom || it.frontal || it.darrera || "";
+            const cleanName = formatTitleAndAuthor(rawName, { stripRef });
+            const hay = `${rawName} ${cleanName} ${it.frontal || ""} ${it.darrera || ""}`;
+            if (normalizeText(hay).includes(q)) {
+              out.push({
+                albumKey,
+                albumLabel,
+                path: [...path],
+                label: cleanName || rawName,
+                sub: cleanFolder || albumLabel
+              });
+            }
+          }
+        }
+
+        if (node.subcarpetes && typeof node.subcarpetes === "object") {
+          for (const [subName, subNode] of Object.entries(node.subcarpetes)) {
+            walk(subNode, [...path, subName]);
+          }
+        }
+      };
+
+      for (const [name, node] of Object.entries(rootMap)) {
+        walk(node, [name]);
+      }
     }
 
     function renderGlobalSearch() {
@@ -493,14 +1124,18 @@
       Object.keys(ALBUM_NAMES).forEach(albumKey => {
         const albumLabel = ALBUM_NAMES[albumKey];
         if (normalizeText(albumLabel).includes(q)) {
-          matches.push({ albumKey, albumLabel, label: albumLabel, isAlbum: true });
+          matches.push({ albumKey, albumLabel, path: [], label: albumLabel, sub: "Àlbum" });
         }
-        (data[albumKey] || []).forEach(rawName => {
-          const clean = albumKey === "editorials" ? stripEditorialPrefix(rawName) : rawName;
-          if (normalizeText(rawName).includes(q) || normalizeText(clean).includes(q)) {
-            matches.push({ albumKey, albumLabel, label: clean, isAlbum: false });
-          }
-        });
+        if (treeData && treeData[albumKey]) {
+          collectTreeMatches(albumKey, albumLabel, treeData[albumKey], q, matches);
+        } else {
+          (data[albumKey] || []).forEach(rawName => {
+            const clean = albumKey === "editorials" ? stripEditorialPrefix(rawName) : rawName;
+            if (normalizeText(rawName).includes(q) || normalizeText(clean).includes(q)) {
+              matches.push({ albumKey, albumLabel, path: [rawName], label: clean, sub: "Carpeta" });
+            }
+          });
+        }
       });
 
       matches.sort((a, b) =>
@@ -509,39 +1144,70 @@
           : a.label.localeCompare(b.label, "ca", { sensitivity: "base" })
       );
 
+      const limited = matches.slice(0, 120);
       searchResultsTitle.textContent = `Resultats per "${searchInput.value.trim()}" (${matches.length})`;
-      searchResultsList.innerHTML = matches.length
-        ? matches.map(m => `
-            <li class="result-item" data-album="${m.albumKey}" data-query="${m.isAlbum ? "" : m.label}">
+      searchResultsList.innerHTML = limited.length
+        ? limited.map((m, i) => `
+            <li class="result-item" data-idx="${i}">
               <span class="result-album">${m.albumLabel}</span>
               <span>${m.label}</span>
+              <span class="result-sub">${m.sub}</span>
             </li>
           `).join("")
-        : `<li class="result-item"><span>No s'ha trobat cap àlbum ni carpeta.</span></li>`;
+        : `<li class="result-item"><span>No s'ha trobat cap àlbum, carpeta ni punt de llibre.</span></li>`;
 
+      searchResultsList._matches = limited;
       albumsGrid.style.display = "none";
       searchResults.classList.add("active");
     }
 
     function handleSearchOrSort() {
-      if (currentAlbum) {
-        renderAlbum(currentAlbum);
-      } else {
-        renderGlobalSearch();
-      }
+      currentPage = 1;
+      if (currentAlbum) renderView();
+      else renderGlobalSearch();
     }
 
     document.querySelectorAll(".album-card").forEach(card => {
-      card.addEventListener("click", () => renderAlbum(card.dataset.album));
+      card.addEventListener("click", () => openAlbum(card.dataset.album));
     });
 
-    searchResultsList.addEventListener("click", event => {
-      const item = event.target.closest(".result-item[data-album]");
-      if (!item) return;
-      const albumKey = item.dataset.album;
-      const q = item.dataset.query;
-      if (q) searchInput.value = q;
-      renderAlbum(albumKey);
+    featuredEditorialsGrid.addEventListener("click", e => {
+      const card = e.target.closest(".featured-card[data-open]");
+      if (!card || !card.dataset.open) return;
+      currentPath = [card.dataset.open];
+      currentPage = 1;
+      searchInput.value = "";
+      renderView();
+    });
+
+    folderList.addEventListener("click", e => {
+      const li = e.target.closest("li[data-folder]");
+      if (!li) return;
+      currentPath.push(li.dataset.folder);
+      currentPage = 1;
+      searchInput.value = "";
+      renderView();
+    });
+
+    breadcrumb.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-depth]");
+      if (!btn) return;
+      const depth = parseInt(btn.dataset.depth, 10);
+      currentPath = depth < 0 ? [] : currentPath.slice(0, depth + 1);
+      currentPage = 1;
+      renderView();
+    });
+
+    searchResultsList.addEventListener("click", e => {
+      const item = e.target.closest(".result-item[data-idx]");
+      if (!item || !searchResultsList._matches) return;
+      const m = searchResultsList._matches[parseInt(item.dataset.idx, 10)];
+      if (!m) return;
+      currentAlbum = m.albumKey;
+      currentPath = Array.isArray(m.path) ? [...m.path] : [];
+      currentPage = 1;
+      searchInput.value = "";
+      renderView();
     });
 
     document.getElementById("clearSearchBtn").addEventListener("click", () => {
@@ -551,33 +1217,140 @@
       searchInput.focus();
     });
 
-    document.getElementById("backBtn").addEventListener("click", () => {
-      currentAlbum = null;
-      subview.classList.remove("active");
-      featuredEditorials.style.display = "none";
-      generalListLabel.style.display = "none";
-      folderList.classList.remove("editorials-compact");
-      handleSearchOrSort();
+    backBtn.addEventListener("click", () => {
+      currentPage = 1;
+      if (currentPath.length > 0) {
+        currentPath.pop();
+        searchInput.value = "";
+        renderView();
+      } else {
+        currentAlbum = null;
+        currentPath = [];
+        subview.classList.remove("active");
+        handleSearchOrSort();
+      }
     });
 
     searchInput.addEventListener("input", handleSearchOrSort);
     sortSelect.addEventListener("change", handleSearchOrSort);
 
     document.getElementById("helpBtn").addEventListener("click", () => {
-      alert("Pots cercar des de la portada o dins d'un àlbum, ordenar A–Z / Z–A i fer clic en un àlbum per veure'n les carpetes.");
+      alert("Cerca àlbum, carpeta, títol o autor; entra a les subcarpetes, fes servir Darrera per veure el revers i Girar / Zoom al visor.");
     });
 
     function showInfo(seccio) {
       alert(seccio + ": contingut pendent d'omplir.");
     }
 
+    const scrollTopBtn = document.getElementById("scrollTopBtn");
+    window.addEventListener("scroll", () => {
+      scrollTopBtn.classList.toggle("visible", window.scrollY > 320);
+    }, { passive: true });
+    scrollTopBtn.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightboxImg");
+    const lightboxTitle = document.getElementById("lightboxTitle");
+    const lbSideBtn = document.getElementById("lbSide");
+    let lbZoom = 1;
+    let lbRotate = 0;
+    let lbFront = "";
+    let lbBack = "";
+    let lbShowingBack = false;
+
+    function applyTransform() {
+      lightboxImg.style.transform = `scale(${lbZoom}) rotate(${lbRotate}deg)`;
+    }
+
+    function setLightboxSide(showBack) {
+      lbShowingBack = showBack && Boolean(lbBack);
+      lightboxImg.src = lbShowingBack ? lbBack : lbFront;
+      lbSideBtn.textContent = lbShowingBack ? "Frontal" : "Darrera";
+    }
+
+    galleryGrid.addEventListener("click", e => {
+      const card = e.target.closest(".bookmark-card");
+      if (!card) return;
+
+      const front = card.dataset.front || "";
+      const back = card.dataset.back || "";
+
+      if (e.target.closest(".js-back-btn")) {
+        if (!back) {
+          alert("Aquest punt de llibre no té imatge del darrera.");
+          return;
+        }
+        const showingBack = card.dataset.side === "back";
+        const nextUrl = showingBack ? front : back;
+        card.dataset.side = showingBack ? "front" : "back";
+        e.target.textContent = showingBack ? "Darrera" : "Frontal";
+
+        const photoBox = card.querySelector(".card-photo");
+        photoBox.classList.remove("img-missing");
+        photoBox.innerHTML = `<img class="js-card-img" src="${nextUrl}" loading="lazy" alt="" onerror="this.closest('.card-photo').classList.add('img-missing'); this.closest('.card-photo').textContent='Sense imatge a R2';" />`;
+        return;
+      }
+
+      if (e.target.closest(".js-zoom") || e.target.closest(".card-photo")) {
+        lbFront = front;
+        lbBack = back;
+        lightboxTitle.textContent = card.dataset.title || "";
+        lbSideBtn.style.display = lbBack ? "inline-block" : "none";
+        setLightboxSide(card.dataset.side === "back");
+        lbZoom = 1;
+        lbRotate = 0;
+        applyTransform();
+        lightbox.classList.add("open");
+      }
+    });
+
+    document.getElementById("lbRotate").addEventListener("click", () => {
+      lbRotate = (lbRotate + 90) % 360;
+      applyTransform();
+    });
+    document.getElementById("lbZoomIn").addEventListener("click", () => {
+      lbZoom = Math.min(4, +(lbZoom + 0.35).toFixed(2));
+      applyTransform();
+    });
+    document.getElementById("lbZoomOut").addEventListener("click", () => {
+      lbZoom = Math.max(1, +(lbZoom - 0.35).toFixed(2));
+      applyTransform();
+    });
+    document.getElementById("lbZoomReset").addEventListener("click", () => {
+      lbZoom = 1;
+      lbRotate = 0;
+      applyTransform();
+    });
+    lbSideBtn.addEventListener("click", () => {
+      if (lbBack) setLightboxSide(!lbShowingBack);
+    });
+    document.getElementById("lbClose").addEventListener("click", () => lightbox.classList.remove("open"));
+    lightbox.addEventListener("click", e => {
+      if (e.target === lightbox) lightbox.classList.remove("open");
+    });
+
     fetch("dades_albums.json")
       .then(r => (r.ok ? r.json() : Promise.reject()))
       .then(json => {
         if (json && typeof json === "object") {
           data = { ...fallbackData, ...json };
-          if (currentAlbum) renderAlbum(currentAlbum);
-          else if (searchInput.value.trim()) renderGlobalSearch();
+          if (currentAlbum) renderView();
+        }
+      })
+      .catch(() => {});
+
+    const TREE_URL = R2_BASE_URL
+      ? `${R2_BASE_URL.replace(/\/+$/, "")}/arbre.json`
+      : "arbre.json";
+
+    fetch(TREE_URL)
+      .then(r => (r.ok ? r.json() : Promise.reject()))
+      .then(json => {
+        if (json && typeof json === "object") {
+          treeData = json;
+          if (currentAlbum) renderView();
         }
       })
       .catch(() => {});
