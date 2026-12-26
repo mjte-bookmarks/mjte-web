@@ -951,10 +951,23 @@
       const stripRef = shouldStripRefInCurrentAlbum();
       const folderHint = currentPath[currentPath.length - 1] || "";
 
+      const groupTitleMap = new Map();
+      for (const it of pairedItems) {
+        if (it._overview) continue;
+        const gNum = extractBaseGroupNum(it);
+        const t = formatTitleAndAuthor(it.nom || "", { stripRef, folderHint });
+        if (gNum !== Number.MAX_SAFE_INTEGER && t && t !== "." && !groupTitleMap.has(gNum)) {
+          groupTitleMap.set(gNum, t);
+        }
+      }
+
       const filtered = pairedItems.filter(it => {
         if (!queryNorm) return true;
+        const gNum = extractBaseGroupNum(it);
+        const inherited = groupTitleMap.get(gNum) || "";
         const hay = [
           it.nom || "",
+          inherited,
           formatTitleAndAuthor(it.nom || "", { stripRef, folderHint }),
           it.frontal || "",
           it.darrera || ""
@@ -1015,9 +1028,13 @@
         const frontUrl = resolveImageUrl(it.frontal || it.darrera);
         const backUrl = it.darrera ? resolveImageUrl(it.darrera) : "";
         const rawBase = formatTitleAndAuthor(it.nom || `Punt ${start + idx + 1}`, { stripRef, folderHint });
-        const groupNum = String(extractBaseGroupNum(it)).padStart(4, "0");
+        const gNum = extractBaseGroupNum(it);
+        const groupNum = String(gNum === Number.MAX_SAFE_INTEGER ? 0 : gNum).padStart(4, "0");
+        const inheritedTitle = groupTitleMap.get(gNum) || "";
         const baseTitle = (!rawBase || rawBase === ".")
-          ? (it._overview ? `Puzle muntat ${groupNum}` : `Punt ${start + idx + 1}`)
+          ? (it._overview
+              ? (inheritedTitle ? `Puzle muntat ${groupNum} · ${inheritedTitle}` : `Puzle muntat ${groupNum}`)
+              : `Punt ${start + idx + 1}`)
           : rawBase;
         const seqNum = sortSelect.value === "desc"
           ? (sorted.length - (start + idx))
