@@ -360,18 +360,24 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       margin-top: 18px;
       flex-wrap: wrap;
     }
     .pagination button {
-      padding: 8px 14px;
+      padding: 8px 12px;
       border: 1px solid var(--border);
       border-radius: 8px;
       background: var(--card);
       color: var(--ink);
       font-weight: 700;
       cursor: pointer;
+      min-width: 38px;
+    }
+    .pagination button.active-page {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
     }
     .pagination button:disabled {
       opacity: 0.45;
@@ -381,6 +387,12 @@
       font-size: 0.88rem;
       color: var(--muted);
       font-weight: 600;
+      margin: 0 4px;
+    }
+    .pagination-dots {
+      color: var(--muted);
+      font-weight: 700;
+      padding: 0 2px;
     }
 
     .scroll-top-btn {
@@ -576,7 +588,7 @@
 
   <script>
     const R2_BASE_URL = "https://pub-95f083f69a594b05b2acffea16da9cfc.r2.dev";
-    const PAGE_SIZE = 24;
+    const PAGE_SIZE = 50;
 
     const fallbackData = {
       editorials: [],
@@ -830,31 +842,58 @@
       featuredEditorials.style.display = cards.length ? "block" : "none";
     }
 
+    function getPageNumbers(current, total) {
+      if (total <= 12) {
+        return Array.from({ length: total }, (_, i) => i + 1);
+      }
+      const pages = new Set([1, total, current - 2, current - 1, current, current + 1, current + 2]);
+      const sorted = Array.from(pages).filter(p => p >= 1 && p <= total).sort((a, b) => a - b);
+      const result = [];
+      for (let i = 0; i < sorted.length; i++) {
+        if (i > 0 && sorted[i] - sorted[i - 1] > 1) result.push("...");
+        result.push(sorted[i]);
+      }
+      return result;
+    }
+
+    function goToPage(page) {
+      currentPage = page;
+      renderView();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
     function renderPagination(totalItems, totalPages) {
       if (totalPages <= 1) {
         paginationEl.style.display = "none";
         paginationEl.innerHTML = "";
         return;
       }
+
+      const pageItems = getPageNumbers(currentPage, totalPages);
+      const numsHtml = pageItems.map(p => {
+        if (p === "...") return `<span class="pagination-dots">…</span>`;
+        return `<button type="button" class="js-page-btn ${p === currentPage ? "active-page" : ""}" data-page="${p}">${p}</button>`;
+      }).join("");
+
       paginationEl.style.display = "flex";
       paginationEl.innerHTML = `
         <button type="button" id="prevPageBtn" ${currentPage <= 1 ? "disabled" : ""}>← Anterior</button>
-        <span class="pagination-info">Pàgina ${currentPage} de ${totalPages} (${totalItems} punts)</span>
+        ${numsHtml}
         <button type="button" id="nextPageBtn" ${currentPage >= totalPages ? "disabled" : ""}>Següent →</button>
+        <span class="pagination-info">Pàgina ${currentPage} de ${totalPages} (${totalItems} punts)</span>
       `;
+
       document.getElementById("prevPageBtn").addEventListener("click", () => {
-        if (currentPage > 1) {
-          currentPage--;
-          renderView();
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }
+        if (currentPage > 1) goToPage(currentPage - 1);
       });
       document.getElementById("nextPageBtn").addEventListener("click", () => {
-        if (currentPage < totalPages) {
-          currentPage++;
-          renderView();
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }
+        if (currentPage < totalPages) goToPage(currentPage + 1);
+      });
+      paginationEl.querySelectorAll(".js-page-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const target = parseInt(btn.dataset.page, 10);
+          if (target && target !== currentPage) goToPage(target);
+        });
       });
     }
 
