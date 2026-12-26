@@ -701,7 +701,10 @@
 
     function isPuzzleOverviewItem(item = {}) {
       const raw = `${item.frontal || ""} ${item.darrera || ""} ${item.nom || ""}`;
-      return /(?:^|[\s\-–—])_0*\d+(?:\s|$)|\.(?:0)(?:\.[a-z0-9]+)?(?:\s|$|[()])/i.test(raw);
+      return (
+        /(?:^|[\s\-–—])_0*\d+(?:\s|$)/i.test(raw) ||
+        /\.0(?:\.[a-z0-9]+)?(?:\s|$|[()])/i.test(raw)
+      );
     }
 
     function buildPairedGalleryItems(items = []) {
@@ -716,6 +719,7 @@
       const usedEvenPaths = new Set();
 
       for (const it of rawList) {
+        if (isPuzzleOverviewItem(it)) continue;
         const src = it.frontal || it.darrera || it.nom;
         const info = extractPairInfo(src);
         const cleanTitle = normalizeText(formatTitleAndAuthor(it.nom || src));
@@ -732,15 +736,16 @@
 
       for (const it of rawList) {
         const src = it.frontal || it.darrera || it.nom;
+        const isOverview = isPuzzleOverviewItem(it);
         const info = extractPairInfo(src);
         const cleanTitle = normalizeText(formatTitleAndAuthor(it.nom || src));
 
-        if (info && info.isEven) continue;
+        if (!isOverview && info && info.isEven) continue;
 
         let frontal = it.frontal || it.darrera || "";
         let darrera = it.darrera || "";
 
-        if (!darrera && info && info.isOdd) {
+        if (!isOverview && !darrera && info && info.isOdd) {
           let candidateEven =
             evenByKey.get(`${info.pairKey}#${info.num + 1}`) ||
             evenByKey.get(`${info.pairKey}#${info.num - 1}`) ||
@@ -765,7 +770,8 @@
           nom: it.nom || src,
           frontal,
           darrera,
-          _num: info ? info.num : Number.MAX_SAFE_INTEGER
+          _num: info ? info.num : Number.MAX_SAFE_INTEGER,
+          _overview: isOverview
         });
       }
 
@@ -778,7 +784,8 @@
             nom: it.nom || src,
             frontal: it.frontal || it.darrera || "",
             darrera: it.darrera || "",
-            _num: info ? info.num : Number.MAX_SAFE_INTEGER
+            _num: info ? info.num : Number.MAX_SAFE_INTEGER,
+            _overview: isPuzzleOverviewItem(it)
           });
         }
       }
@@ -786,7 +793,7 @@
       const seenPaths = new Set();
       const uniquePairs = [];
       for (const it of paired) {
-        const key = `${it.frontal || ""}|${it.darrera || ""}|${it._num}`;
+        const key = `${it.frontal || ""}|${it.darrera || ""}|${it._num}|${it._overview ? 1 : 0}`;
         if (seenPaths.has(key)) continue;
         seenPaths.add(key);
         uniquePairs.push(it);
@@ -976,8 +983,8 @@
           if (refA !== refB) {
             return sortSelect.value === "desc" ? refB - refA : refA - refB;
           }
-          const ovA = isPuzzleOverviewItem(a) ? 0 : 1;
-          const ovB = isPuzzleOverviewItem(b) ? 0 : 1;
+          const ovA = a._overview ? 0 : 1;
+          const ovB = b._overview ? 0 : 1;
           if (ovA !== ovB) return ovA - ovB;
           return (a.nom || "").localeCompare(b.nom || "", "ca", { sensitivity: "base" });
         }
@@ -989,8 +996,8 @@
           : titleA.localeCompare(titleB, "ca", { sensitivity: "base" });
         if (cmp !== 0) return cmp;
 
-        const ovA = isPuzzleOverviewItem(a) ? 0 : 1;
-        const ovB = isPuzzleOverviewItem(b) ? 0 : 1;
+        const ovA = a._overview ? 0 : 1;
+        const ovB = b._overview ? 0 : 1;
         if (ovA !== ovB) return ovA - ovB;
 
         return (a._num || 0) - (b._num || 0);
