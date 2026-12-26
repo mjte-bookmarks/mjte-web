@@ -961,4 +961,273 @@
       const rawFolderNames = node ? getSubfolderNames(node) : (isRoot ? (data[currentAlbum] || []) : []);
       const filteredFolders = rawFolderNames.filter(n => {
         const clean = currentAlbum === "editorials" && isRoot ? stripEditorialPrefix(n) : n;
-        return !q || normalizeText(n).includes(q) || normalizeText(
+        return !q || normalizeText(n).includes(q) || normalizeText(clean).includes(q);
+      });
+      const sortedFolders = sortItems(filteredFolders);
+
+      if (sortedFolders.length) {
+        folderList.style.display = "grid";
+        folderList.innerHTML = sortedFolders.map(raw => {
+          const displayName = currentAlbum === "editorials" && isRoot ? stripEditorialPrefix(raw) : raw;
+          const child = node && node.subcarpetes ? node.subcarpetes[raw] : null;
+          const hasSub = child && getSubfolderNames(child).length > 0;
+          return `<li data-folder="${raw}" class="${hasSub ? "has-sub" : ""}" title="${displayName}">${displayName}</li>`;
+        }).join("");
+      } else if (!node || !(node.items && node.items.length)) {
+        folderList.style.display = "grid";
+        folderList.innerHTML = `<li class="empty-msg">No hi ha coincidències ni subcarpetes (o falta publicar <code>arbre.json</code> a R2).</li>`;
+      } else {
+        folderList.style.display = "none";
+        folderList.innerHTML = "";
+      }
+
+      renderGallery(node ? node.items : [], q);
+    }
+
+    function openAlbum(albumKey) {
+      currentAlbum = albumKey;
+      currentPath = [];
+      currentPage = 1;
+      searchInput.value = "";
+      renderView();
+    }
+
+    function renderGlobalSearch() {
+      const q = normalizeText(searchInput.value);
+      if (!q) {
+        searchResults.classList.remove("active");
+        albumsGrid.style.display = "grid";
+        return;
+      }
+
+      const matches = [];
+      Object.keys(ALBUM_NAMES).forEach(albumKey => {
+        const albumLabel = ALBUM_NAMES[albumKey];
+        if (normalizeText(albumLabel).includes(q)) {
+          matches.push({ albumKey, albumLabel, label: albumLabel, raw: null });
+        }
+        const names = treeData && treeData[albumKey]
+          ? Object.keys(treeData[albumKey])
+          : (data[albumKey] || []);
+        names.forEach(rawName => {
+          const clean = albumKey === "editorials" ? stripEditorialPrefix(rawName) : rawName;
+          if (normalizeText(rawName).includes(q) || normalizeText(clean).includes(q)) {
+            matches.push({ albumKey, albumLabel, label: clean, raw: rawName });
+          }
+        });
+      });
+
+      matches.sort((a, b) =>
+        sortSelect.value === "desc"
+          ? b.label.localeCompare(a.label, "ca", { sensitivity: "base" })
+          : a.label.localeCompare(b.label, "ca", { sensitivity: "base" })
+      );
+
+      searchResultsTitle.textContent = `Resultats per "${searchInput.value.trim()}" (${matches.length})`;
+      searchResultsList.innerHTML = matches.length
+        ? matches.map(m => `
+            <li class="result-item" data-album="${m.albumKey}" data-raw="${m.raw || ""}">
+              <span class="result-album">${m.albumLabel}</span>
+              <span>${m.label}</span>
+            </li>
+          `).join("")
+        : `<li class="result-item"><span>No s'ha trobat cap àlbum ni carpeta.</span></li>`;
+
+      albumsGrid.style.display = "none";
+      searchResults.classList.add("active");
+    }
+
+    function handleSearchOrSort() {
+      currentPage = 1;
+      if (currentAlbum) renderView();
+      else renderGlobalSearch();
+    }
+
+    document.querySelectorAll(".album-card").forEach(card => {
+      card.addEventListener("click", () => openAlbum(card.dataset.album));
+    });
+
+    featuredEditorialsGrid.addEventListener("click", e => {
+      const card = e.target.closest(".featured-card[data-open]");
+      if (!card || !card.dataset.open) return;
+      currentPath = [card.dataset.open];
+      currentPage = 1;
+      searchInput.value = "";
+      renderView();
+    });
+
+    folderList.addEventListener("click", e => {
+      const li = e.target.closest("li[data-folder]");
+      if (!li) return;
+      currentPath.push(li.dataset.folder);
+      currentPage = 1;
+      searchInput.value = "";
+      renderView();
+    });
+
+    breadcrumb.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-depth]");
+      if (!btn) return;
+      const depth = parseInt(btn.dataset.depth, 10);
+      currentPath = depth < 0 ? [] : currentPath.slice(0, depth + 1);
+      currentPage = 1;
+      renderView();
+    });
+
+    searchResultsList.addEventListener("click", e => {
+      const item = e.target.closest(".result-item[data-album]");
+      if (!item) return;
+      currentAlbum = item.dataset.album;
+      currentPath = item.dataset.raw ? [item.dataset.raw] : [];
+      currentPage = 1;
+      searchInput.value = "";
+      renderView();
+    });
+
+    document.getElementById("clearSearchBtn").addEventListener("click", () => {
+      searchInput.value = "";
+      searchResults.classList.remove("active");
+      albumsGrid.style.display = "grid";
+      searchInput.focus();
+    });
+
+    backBtn.addEventListener("click", () => {
+      currentPage = 1;
+      if (currentPath.length > 0) {
+        currentPath.pop();
+        searchInput.value = "";
+        renderView();
+      } else {
+        currentAlbum = null;
+        currentPath = [];
+        subview.classList.remove("active");
+        handleSearchOrSort();
+      }
+    });
+
+    searchInput.addEventListener("input", handleSearchOrSort);
+    sortSelect.addEventListener("change", handleSearchOrSort);
+
+    document.getElementById("helpBtn").addEventListener("click", () => {
+      alert("Cerca des de la portada o dins d'un àlbum, entra a les subcarpetes, fes servir Darrera per veure el revers i Girar / Zoom al visor.");
+    });
+
+    function showInfo(seccio) {
+      alert(seccio + ": contingut pendent d'omplir.");
+    }
+
+    const scrollTopBtn = document.getElementById("scrollTopBtn");
+    window.addEventListener("scroll", () => {
+      scrollTopBtn.classList.toggle("visible", window.scrollY > 320);
+    }, { passive: true });
+    scrollTopBtn.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightboxImg");
+    const lightboxTitle = document.getElementById("lightboxTitle");
+    const lbSideBtn = document.getElementById("lbSide");
+    let lbZoom = 1;
+    let lbRotate = 0;
+    let lbFront = "";
+    let lbBack = "";
+    let lbShowingBack = false;
+
+    function applyTransform() {
+      lightboxImg.style.transform = `scale(${lbZoom}) rotate(${lbRotate}deg)`;
+    }
+
+    function setLightboxSide(showBack) {
+      lbShowingBack = showBack && Boolean(lbBack);
+      lightboxImg.src = lbShowingBack ? lbBack : lbFront;
+      lbSideBtn.textContent = lbShowingBack ? "Frontal" : "Darrera";
+    }
+
+    galleryGrid.addEventListener("click", e => {
+      const card = e.target.closest(".bookmark-card");
+      if (!card) return;
+
+      const front = card.dataset.front || "";
+      const back = card.dataset.back || "";
+
+      if (e.target.closest(".js-back-btn")) {
+        if (!back) {
+          alert("Aquest punt de llibre no té imatge del darrera.");
+          return;
+        }
+        const showingBack = card.dataset.side === "back";
+        const nextUrl = showingBack ? front : back;
+        card.dataset.side = showingBack ? "front" : "back";
+        e.target.textContent = showingBack ? "Darrera" : "Frontal";
+
+        const photoBox = card.querySelector(".card-photo");
+        photoBox.classList.remove("img-missing");
+        photoBox.innerHTML = `<img class="js-card-img" src="${nextUrl}" loading="lazy" alt="" onerror="this.closest('.card-photo').classList.add('img-missing'); this.closest('.card-photo').textContent='Sense imatge a R2';" />`;
+        return;
+      }
+
+      if (e.target.closest(".js-zoom") || e.target.closest(".card-photo")) {
+        lbFront = front;
+        lbBack = back;
+        lightboxTitle.textContent = card.dataset.title || "";
+        lbSideBtn.style.display = lbBack ? "inline-block" : "none";
+        setLightboxSide(card.dataset.side === "back");
+        lbZoom = 1;
+        lbRotate = 0;
+        applyTransform();
+        lightbox.classList.add("open");
+      }
+    });
+
+    document.getElementById("lbRotate").addEventListener("click", () => {
+      lbRotate = (lbRotate + 90) % 360;
+      applyTransform();
+    });
+    document.getElementById("lbZoomIn").addEventListener("click", () => {
+      lbZoom = Math.min(4, +(lbZoom + 0.35).toFixed(2));
+      applyTransform();
+    });
+    document.getElementById("lbZoomOut").addEventListener("click", () => {
+      lbZoom = Math.max(1, +(lbZoom - 0.35).toFixed(2));
+      applyTransform();
+    });
+    document.getElementById("lbZoomReset").addEventListener("click", () => {
+      lbZoom = 1;
+      lbRotate = 0;
+      applyTransform();
+    });
+    lbSideBtn.addEventListener("click", () => {
+      if (lbBack) setLightboxSide(!lbShowingBack);
+    });
+    document.getElementById("lbClose").addEventListener("click", () => lightbox.classList.remove("open"));
+    lightbox.addEventListener("click", e => {
+      if (e.target === lightbox) lightbox.classList.remove("open");
+    });
+
+    fetch("dades_albums.json")
+      .then(r => (r.ok ? r.json() : Promise.reject()))
+      .then(json => {
+        if (json && typeof json === "object") {
+          data = { ...fallbackData, ...json };
+          if (currentAlbum) renderView();
+        }
+      })
+      .catch(() => {});
+
+    const TREE_URL = R2_BASE_URL
+      ? `${R2_BASE_URL.replace(/\/+$/, "")}/arbre.json`
+      : "arbre.json";
+
+    fetch(TREE_URL)
+      .then(r => (r.ok ? r.json() : Promise.reject()))
+      .then(json => {
+        if (json && typeof json === "object") {
+          treeData = json;
+          if (currentAlbum) renderView();
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>
