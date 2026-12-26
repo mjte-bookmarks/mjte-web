@@ -699,6 +699,11 @@
       };
     }
 
+    function isPuzzleOverviewItem(item = {}) {
+      const raw = `${item.frontal || ""} ${item.darrera || ""} ${item.nom || ""}`;
+      return /(?:^|[\s\-–—])_0*\d+(?:\s|$)|\.(?:0)(?:\.[a-z0-9]+)?(?:\s|$|[()])/i.test(raw);
+    }
+
     function buildPairedGalleryItems(items = []) {
       const rawList = (Array.isArray(items) ? items : []).map(it => ({
         nom: it.nom || "",
@@ -971,14 +976,23 @@
           if (refA !== refB) {
             return sortSelect.value === "desc" ? refB - refA : refA - refB;
           }
+          const ovA = isPuzzleOverviewItem(a) ? 0 : 1;
+          const ovB = isPuzzleOverviewItem(b) ? 0 : 1;
+          if (ovA !== ovB) return ovA - ovB;
           return (a.nom || "").localeCompare(b.nom || "", "ca", { sensitivity: "base" });
         }
+
         const titleA = formatTitleAndAuthor(a.nom || "", { stripRef, folderHint });
         const titleB = formatTitleAndAuthor(b.nom || "", { stripRef, folderHint });
         const cmp = sortSelect.value === "desc"
           ? titleB.localeCompare(titleA, "ca", { sensitivity: "base" })
           : titleA.localeCompare(titleB, "ca", { sensitivity: "base" });
         if (cmp !== 0) return cmp;
+
+        const ovA = isPuzzleOverviewItem(a) ? 0 : 1;
+        const ovB = isPuzzleOverviewItem(b) ? 0 : 1;
+        if (ovA !== ovB) return ovA - ovB;
+
         return (a._num || 0) - (b._num || 0);
       });
 
