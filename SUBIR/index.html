@@ -753,9 +753,22 @@
       return uniquePairs;
     }
 
-    function isSalamandraPath() {
-      return currentAlbum === "editorials" &&
-        currentPath.some(seg => normalizeText(stripEditorialPrefix(seg)).includes("salamandra"));
+    function isNumberedEditorialPath() {
+      if (currentAlbum !== "editorials") return false;
+      return currentPath.some(seg => {
+        const norm = normalizeText(stripEditorialPrefix(seg));
+        return norm.includes("salamandra") || norm.includes("anagrama");
+      });
+    }
+
+    function extractReferenceNum(item) {
+      const fromFile = extractPairInfo(item.frontal || item.darrera || item.nom);
+      if (fromFile && Number.isFinite(fromFile.num)) return fromFile.num;
+
+      const text = String(item.nom || "");
+      const m = text.match(/(?:^|[\s\-–—(])0*(\d{1,4})(?:[\s\-–—).]|$)/);
+      if (m) return parseInt(m[1], 10);
+      return Number.MAX_SAFE_INTEGER;
     }
 
     function sortItems(items = []) {
@@ -897,13 +910,16 @@
         return;
       }
 
-      const salamandraMode = isSalamandraPath();
+      const numberedMode = isNumberedEditorialPath();
 
       const sorted = [...filtered].sort((a, b) => {
-        if (salamandraMode) {
-          const numA = a._num || Number.MAX_SAFE_INTEGER;
-          const numB = b._num || Number.MAX_SAFE_INTEGER;
-          return sortSelect.value === "desc" ? numB - numA : numA - numB;
+        if (numberedMode) {
+          const refA = extractReferenceNum(a);
+          const refB = extractReferenceNum(b);
+          if (refA !== refB) {
+            return sortSelect.value === "desc" ? refB - refA : refA - refB;
+          }
+          return (a.nom || "").localeCompare(b.nom || "", "ca", { sensitivity: "base" });
         }
         const titleA = formatTitleAndAuthor(a.nom || "");
         const titleB = formatTitleAndAuthor(b.nom || "");
@@ -924,10 +940,12 @@
         const frontUrl = resolveImageUrl(it.frontal || it.darrera);
         const backUrl = it.darrera ? resolveImageUrl(it.darrera) : "";
         const baseTitle = formatTitleAndAuthor(it.nom || `Punt ${start + idx + 1}`);
+        const refNum = extractReferenceNum(it);
         const correlativeNum = (it._num && it._num < Number.MAX_SAFE_INTEGER)
           ? Math.floor((it._num + 1) / 2)
           : (start + idx + 1);
-        const displayTitle = salamandraMode ? `${correlativeNum} - ${baseTitle}` : baseTitle;
+        const shownNum = refNum < Number.MAX_SAFE_INTEGER ? refNum : correlativeNum;
+        const displayTitle = numberedMode ? `${shownNum} - ${baseTitle}` : baseTitle;
 
         return `
           <article class="bookmark-card" data-front="${frontUrl}" data-back="${backUrl}" data-side="front" data-title="${displayTitle}">
