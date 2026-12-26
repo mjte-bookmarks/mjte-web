@@ -643,7 +643,10 @@
 
     function formatTitleAndAuthor(rawTitle = "", options = {}) {
       const stripRef = Boolean(options.stripRef);
+      const folderHint = String(options.folderHint || "").trim();
+
       let cleaned = String(rawTitle)
+        .replace(/\.(jpe?g|png|webp|gif)$/i, "")
         .replace(/^ed\.?\s*[^-]+-\s*\d+\s*/i, "")
         .replace(/\)\s*0*\d+\s*$/, ")")
         .replace(/\s*\([^)]*\)\s*$/, "")
@@ -653,9 +656,15 @@
         .trim();
 
       if (stripRef) {
+        if (folderHint) {
+          const escFolder = folderHint.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          cleaned = cleaned.replace(new RegExp(`^${escFolder}\\s*[-–—:·]?\\s*0*\\d*\\s*`, "i"), "");
+        }
         cleaned = cleaned
+          .replace(/^(?:poblaciones\s+)?barcelona\s+\d+\s+barris\s*[-–—:·]?\s*0*\d*\s*/i, "")
           .replace(/^(?:ref\.?\s*)?\d+\s*[-–—:·]\s*/i, "")
           .replace(/\s*[-–—]\s*(?:ref\.?\s*)?\d+(?=\s*[-–—]|$)/gi, " ")
+          .replace(/\s*\([^)]*\)\s*$/, "")
           .replace(/\s{2,}/g, " ")
           .trim();
       }
@@ -921,11 +930,13 @@
     function renderGallery(items, queryNorm) {
       const pairedItems = buildPairedGalleryItems(items || []);
       const stripRef = shouldStripRefInCurrentAlbum();
+      const folderHint = currentPath[currentPath.length - 1] || "";
+
       const filtered = pairedItems.filter(it => {
         if (!queryNorm) return true;
         const hay = [
           it.nom || "",
-          formatTitleAndAuthor(it.nom || "", { stripRef }),
+          formatTitleAndAuthor(it.nom || "", { stripRef, folderHint }),
           it.frontal || "",
           it.darrera || ""
         ].join(" ");
@@ -949,8 +960,8 @@
           }
           return (a.nom || "").localeCompare(b.nom || "", "ca", { sensitivity: "base" });
         }
-        const titleA = formatTitleAndAuthor(a.nom || "", { stripRef });
-        const titleB = formatTitleAndAuthor(b.nom || "", { stripRef });
+        const titleA = formatTitleAndAuthor(a.nom || "", { stripRef, folderHint });
+        const titleB = formatTitleAndAuthor(b.nom || "", { stripRef, folderHint });
         const cmp = sortSelect.value === "desc"
           ? titleB.localeCompare(titleA, "ca", { sensitivity: "base" })
           : titleA.localeCompare(titleB, "ca", { sensitivity: "base" });
@@ -967,7 +978,7 @@
       galleryGrid.innerHTML = pageItems.map((it, idx) => {
         const frontUrl = resolveImageUrl(it.frontal || it.darrera);
         const backUrl = it.darrera ? resolveImageUrl(it.darrera) : "";
-        const baseTitle = formatTitleAndAuthor(it.nom || `Punt ${start + idx + 1}`, { stripRef });
+        const baseTitle = formatTitleAndAuthor(it.nom || `Punt ${start + idx + 1}`, { stripRef, folderHint });
         const seqNum = sortSelect.value === "desc"
           ? (sorted.length - (start + idx))
           : (start + idx + 1);
@@ -1086,7 +1097,7 @@
           const stripRef = albumKey === "tematic" || albumKey === "mjte";
           for (const it of node.items) {
             const rawName = it.nom || it.frontal || it.darrera || "";
-            const cleanName = formatTitleAndAuthor(rawName, { stripRef });
+            const cleanName = formatTitleAndAuthor(rawName, { stripRef, folderHint: rawFolder });
             const hay = `${rawName} ${cleanName} ${it.frontal || ""} ${it.darrera || ""}`;
             if (normalizeText(hay).includes(q)) {
               out.push({
