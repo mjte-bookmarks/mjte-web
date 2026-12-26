@@ -641,6 +641,19 @@
       return name.replace(/^ed\.?\s+/i, "").trim();
     }
 
+    function stripParentPrefix(name = "", parentNames = []) {
+      let clean = String(name).trim();
+      for (const parent of parentNames) {
+        if (!parent) continue;
+        const escaped = String(parent).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const next = clean.replace(new RegExp(`^${escaped}(?:\\s*[-–—:·|]+\\s*|\\s+)`, "i"), "").trim();
+        if (next && next.toLowerCase() !== clean.toLowerCase()) {
+          clean = next;
+        }
+      }
+      return clean;
+    }
+
     function formatTitleAndAuthor(rawTitle = "", options = {}) {
       const stripRef = Boolean(options.stripRef);
       const folderHint = String(options.folderHint || "").trim();
@@ -1050,7 +1063,14 @@
       if (sortedFolders.length) {
         folderList.style.display = "grid";
         folderList.innerHTML = sortedFolders.map(raw => {
-          const displayName = currentAlbum === "editorials" && isRoot ? stripEditorialPrefix(raw) : raw;
+          const parentHints = [
+            ...currentPath,
+            ...(currentAlbum === "editorials" && isRoot ? [stripEditorialPrefix(raw)] : [])
+          ];
+          let displayName = currentAlbum === "editorials" && isRoot ? stripEditorialPrefix(raw) : raw;
+          if (!isRoot) {
+            displayName = stripParentPrefix(displayName, parentHints);
+          }
           const child = node && node.subcarpetes ? node.subcarpetes[raw] : null;
           const hasSub = child && getSubfolderNames(child).length > 0;
           return `<li data-folder="${raw}" class="${hasSub ? "has-sub" : ""}" title="${displayName}">${displayName}</li>`;
