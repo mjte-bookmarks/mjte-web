@@ -681,6 +681,7 @@
           .replace(/\s{2,}/g, " ")
           .trim();
       }
+      if (cleaned === ".") return "";
       return cleaned;
     }
 
@@ -775,21 +776,6 @@
         });
       }
 
-      if (!paired.length && rawList.length) {
-        for (const it of rawList) {
-          const src = it.frontal || it.darrera || it.nom;
-          if (usedEvenPaths.has(src)) continue;
-          const info = extractPairInfo(src);
-          paired.push({
-            nom: it.nom || src,
-            frontal: it.frontal || it.darrera || "",
-            darrera: it.darrera || "",
-            _num: info ? info.num : Number.MAX_SAFE_INTEGER,
-            _overview: isPuzzleOverviewItem(it)
-          });
-        }
-      }
-
       const seenPaths = new Set();
       const uniquePairs = [];
       for (const it of paired) {
@@ -823,6 +809,14 @@
       const m = text.match(/(?:^|[\s\-–—(])0*(\d{1,4})(?:[\s\-–—).]|$)/);
       if (m) return parseInt(m[1], 10);
       return Number.MAX_SAFE_INTEGER;
+    }
+
+    function extractBaseGroupNum(item = {}) {
+      const raw = String(item.frontal || item.darrera || item.nom || "");
+      const m = raw.match(/[-_ ]0*(\d{1,4})(?:\.0)?(?=\s|[-_.]|$)/);
+      if (m) return parseInt(m[1], 10);
+      const info = extractPairInfo(raw);
+      return info && Number.isFinite(info.num) ? info.num : Number.MAX_SAFE_INTEGER;
     }
 
     function sortItems(items = []) {
@@ -975,17 +969,25 @@
       }
 
       const numberedMode = isNumberedEditorialPath();
+      const hasOverviewInFolder = filtered.some(it => it._overview);
+      const groupNumberedMode = numberedMode || hasOverviewInFolder;
 
       const sorted = [...filtered].sort((a, b) => {
-        if (numberedMode) {
+        if (groupNumberedMode) {
+          const gA = extractBaseGroupNum(a);
+          const gB = extractBaseGroupNum(b);
+          if (gA !== gB) {
+            return sortSelect.value === "desc" ? gB - gA : gA - gB;
+          }
+          const ovA = a._overview ? 0 : 1;
+          const ovB = b._overview ? 0 : 1;
+          if (ovA !== ovB) return ovA - ovB;
+
           const refA = extractReferenceNum(a);
           const refB = extractReferenceNum(b);
           if (refA !== refB) {
             return sortSelect.value === "desc" ? refB - refA : refA - refB;
           }
-          const ovA = a._overview ? 0 : 1;
-          const ovB = b._overview ? 0 : 1;
-          if (ovA !== ovB) return ovA - ovB;
           return (a.nom || "").localeCompare(b.nom || "", "ca", { sensitivity: "base" });
         }
 
@@ -1012,7 +1014,11 @@
       galleryGrid.innerHTML = pageItems.map((it, idx) => {
         const frontUrl = resolveImageUrl(it.frontal || it.darrera);
         const backUrl = it.darrera ? resolveImageUrl(it.darrera) : "";
-        const baseTitle = formatTitleAndAuthor(it.nom || `Punt ${start + idx + 1}`, { stripRef, folderHint });
+        const rawBase = formatTitleAndAuthor(it.nom || `Punt ${start + idx + 1}`, { stripRef, folderHint });
+        const groupNum = String(extractBaseGroupNum(it)).padStart(4, "0");
+        const baseTitle = (!rawBase || rawBase === ".")
+          ? (it._overview ? `Puzle muntat ${groupNum}` : `Punt ${start + idx + 1}`)
+          : rawBase;
         const seqNum = sortSelect.value === "desc"
           ? (sorted.length - (start + idx))
           : (start + idx + 1);
