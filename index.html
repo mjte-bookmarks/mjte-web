@@ -774,7 +774,6 @@
     function localizeFolderName(rawName = "", albumKey = "", targetLang = currentLang) {
       const cleanRaw = albumKey === "editorials" ? stripEditorialPrefix(rawName) : String(rawName || "").trim();
       const norm = normalizeText(cleanRaw);
-      const idx = targetLang === "es" ? 2 : 1;
 
       for (const [key, caLabel, esLabel] of FOLDER_PAIRS) {
         const chosen = targetLang === "es" ? esLabel : caLabel;
@@ -991,14 +990,6 @@
       return info && Number.isFinite(info.num) ? info.num : Number.MAX_SAFE_INTEGER;
     }
 
-    function sortItems(items = []) {
-      return [...items].sort((a, b) =>
-        sortSelect.value === "desc"
-          ? b.localeCompare(a, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
-          : a.localeCompare(b, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
-      );
-    }
-
     const albumsGrid = document.getElementById("albumsGrid");
     const subview = document.getElementById("subview");
     const subviewTitle = document.getElementById("subviewTitle");
@@ -1191,43 +1182,31 @@
       const hasOverviewInFolder = filtered.some(it => it._overview);
       const groupNumberedMode = numberedMode || hasOverviewInFolder;
 
-      const sorted = [...filtered].sort((a, b) => {
-        if (groupNumberedMode) {
-          const gA = extractBaseGroupNum(a);
-          const gB = extractBaseGroupNum(b);
-          if (gA !== gB) {
-            return sortSelect.value === "desc" ? gB - gA : gA - gB;
-          }
-          const ovA = a._overview ? 0 : 1;
-          const ovB = b._overview ? 0 : 1;
-          if (ovA !== ovB) return ovA - ovB;
+      // Només reordenem la galeria quan és una carpeta numerada; la resta conserva l'ordre original d'arbre.json
+      const orderedItems = groupNumberedMode
+        ? [...filtered].sort((a, b) => {
+            const gA = extractBaseGroupNum(a);
+            const gB = extractBaseGroupNum(b);
+            if (gA !== gB) {
+              return sortSelect.value === "desc" ? gB - gA : gA - gB;
+            }
+            const ovA = a._overview ? 0 : 1;
+            const ovB = b._overview ? 0 : 1;
+            if (ovA !== ovB) return ovA - ovB;
 
-          const refA = extractReferenceNum(a);
-          const refB = extractReferenceNum(b);
-          if (refA !== refB) {
-            return sortSelect.value === "desc" ? refB - refA : refA - refB;
-          }
-          return (a.nom || "").localeCompare(b.nom || "", currentLang === "es" ? "es" : "ca", { sensitivity: "base" });
-        }
+            const refA = extractReferenceNum(a);
+            const refB = extractReferenceNum(b);
+            if (refA !== refB) {
+              return sortSelect.value === "desc" ? refB - refA : refA - refB;
+            }
+            return (a.nom || "").localeCompare(b.nom || "", currentLang === "es" ? "es" : "ca", { sensitivity: "base" });
+          })
+        : filtered;
 
-        const titleA = formatTitleAndAuthor(a.nom || "", { stripRef, folderHint, folderHintAlt });
-        const titleB = formatTitleAndAuthor(b.nom || "", { stripRef, folderHint, folderHintAlt });
-        const cmp = sortSelect.value === "desc"
-          ? titleB.localeCompare(titleA, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
-          : titleA.localeCompare(titleB, currentLang === "es" ? "es" : "ca", { sensitivity: "base" });
-        if (cmp !== 0) return cmp;
-
-        const ovA = a._overview ? 0 : 1;
-        const ovB = b._overview ? 0 : 1;
-        if (ovA !== ovB) return ovA - ovB;
-
-        return (a._num || 0) - (b._num || 0);
-      });
-
-      const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+      const totalPages = Math.max(1, Math.ceil(orderedItems.length / PAGE_SIZE));
       currentPage = Math.min(Math.max(1, currentPage), totalPages);
       const start = (currentPage - 1) * PAGE_SIZE;
-      const pageItems = sorted.slice(start, start + PAGE_SIZE);
+      const pageItems = orderedItems.slice(start, start + PAGE_SIZE);
 
       galleryLabel.style.display = "block";
       galleryGrid.innerHTML = pageItems.map((it, idx) => {
@@ -1241,7 +1220,7 @@
           ? (inheritedTitle || ((!rawBase || rawBase === ".") ? tr.puzzleMounted(groupNum) : rawBase))
           : ((!rawBase || rawBase === ".") ? tr.bookmarkPrefix(start + idx + 1) : rawBase);
         const seqNum = sortSelect.value === "desc"
-          ? (sorted.length - (start + idx))
+          ? (orderedItems.length - (start + idx))
           : (start + idx + 1);
         const displayTitle = numberedMode ? `${seqNum} - ${baseTitle}` : baseTitle;
 
@@ -1259,7 +1238,7 @@
         `;
       }).join("");
 
-      renderPagination(sorted.length, totalPages);
+      renderPagination(orderedItems.length, totalPages);
     }
 
     function renderView() {
@@ -1306,17 +1285,21 @@
         const variants = getFolderSearchVariants(n, currentAlbum);
         return !q || variants.some(v => normalizeText(v).includes(q));
       });
-      const sortedFolders = [...filteredFolders].sort((a, b) => {
-        const la = localizeFolderName(a, currentAlbum, currentLang);
-        const lb = localizeFolderName(b, currentAlbum, currentLang);
-        return sortSelect.value === "desc"
-          ? lb.localeCompare(la, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
-          : la.localeCompare(lb, currentLang === "es" ? "es" : "ca", { sensitivity: "base" });
-      });
 
-      if (sortedFolders.length) {
+      // Només ordenem alfabèticament les Editorials; la resta conserva l'ordre original de carpetes
+      const foldersToRender = currentAlbum === "editorials"
+        ? [...filteredFolders].sort((a, b) => {
+            const la = localizeFolderName(a, currentAlbum, currentLang);
+            const lb = localizeFolderName(b, currentAlbum, currentLang);
+            return sortSelect.value === "desc"
+              ? lb.localeCompare(la, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
+              : la.localeCompare(lb, currentLang === "es" ? "es" : "ca", { sensitivity: "base" });
+          })
+        : filteredFolders;
+
+      if (foldersToRender.length) {
         folderList.style.display = "grid";
-        folderList.innerHTML = sortedFolders.map(raw => {
+        folderList.innerHTML = foldersToRender.map(raw => {
           const parentHints = [
             ...currentPath.flatMap(p => [p, localizeFolderName(p, currentAlbum, currentLang)]),
             ...(currentAlbum === "editorials" && isRoot ? [stripEditorialPrefix(raw)] : [])
