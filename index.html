@@ -805,10 +805,8 @@
       return currentPath.some(seg => {
         const norm = normalizeText(seg);
         return (
-          norm.includes("espectaculos") ||
-          norm.includes("espectacles") ||
-          norm.includes("liceu") ||
-          norm.includes("petit liceu")
+          norm.includes("espectaculos liceu") ||
+          norm.includes("espectacles liceu")
         );
       });
     }
