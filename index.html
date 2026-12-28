@@ -622,7 +622,7 @@
       <section id="albumsGrid" class="albums">
         <article class="album-card" data-album="editorials">
           <img id="imgAlbumEditorials" src="img/editorials.jpg" alt="Àlbum Editorials" />
-          <div class="album-name">Editorials</div>
+          <div class="album-name" id="albumEditorialsName">Editorials</div>
         </article>
         <article class="album-card" data-album="tematic">
           <img id="imgAlbumTematic" src="img/tematic.jpg" alt="Àlbum Temàtic" />
@@ -745,7 +745,7 @@
         infoContent: {
           about: "Som un matrimoni jubilat de Barcelona que vam començar guardant punts de llibre en caixetes, fins que els intercanvis ens van ensenyar a classificar-los i, sobretot, a fer amistat i germanor amb altres col·leccionistes. Aquest web vol compartir la nostra modesta col·lecció i facilitar el contacte amb qui comparteix aquesta passió.",
           origin: "Les sigles uneixen les nostres inicials —MJ (Mª José) i E (Enric)— amb la T del nostre estimat i enyorat amic Toni Gascón (EPD). El seu gran ajut i generositat al principi ens van marcar el camí, i aquest nom és el nostre petit homenatge i agraïment.",
-          contact: 'Per a intercanvis, consultes o simplement saludar, ens pots escriure a <a href="mailto:punts.mjte@gmail.com">punts.mjte@gmail.com</a>.'
+          contact: 'Per a intercanvis, consultes o simplement saludar, ens pots escriure a <a href="mailto:majosenric87@gmail.com">majosenric87@gmail.com</a>.'
         },
         subFolderLabel: "Carpeta",
         albumLabel: "Àlbum"
@@ -798,7 +798,7 @@
         infoContent: {
           about: "Somos un matrimonio jubilado de Barcelona que empezamos guardando marcapáginas en cajitas, hasta que los intercambios nos enseñaron a clasificarlos y, sobre todo, a hacer amistad y hermandad con otros coleccionistas. Esta web quiere compartir nuestra modesta colección y facilitar el contacto con quien comparte esta pasión.",
           origin: "Las siglas unen nuestras iniciales —MJ (Mª José) y E (Enric)— con la T de nuestro querido y recordado amigo Toni Gascón (D.E.P.). Su gran ayuda y generosidad al principio nos marcaron el camino, y este nombre es nuestro pequeño homenaje y agradecimiento.",
-          contact: 'Para intercambios, consultas o simplemente saludar, puedes escribirnos a <a href="mailto:punts.mjte@gmail.com">punts.mjte@gmail.com</a>.'
+          contact: 'Para intercambios, consultas o simplemente saludar, puedes escribirnos a <a href="mailto:majosenric87@gmail.com">majosenric87@gmail.com</a>.'
         },
         subFolderLabel: "Carpeta",
         albumLabel: "Álbum"
@@ -1144,6 +1144,7 @@
       sortSelect.options[1].textContent = tr.sortDesc;
       document.getElementById("repeatsBtn").textContent = tr.repeats;
       document.getElementById("clearSearchBtn").textContent = tr.clearSearch;
+      document.getElementById("albumEditorialsName").textContent = tr.albumNames.editorials;
       document.getElementById("albumTematicName").textContent = tr.albumNames.tematic;
       const imgEd = document.getElementById("imgAlbumEditorials");
       const imgTe = document.getElementById("imgAlbumTematic");
