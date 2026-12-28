@@ -830,7 +830,13 @@
       ["viajes", "Viatges", "Viajes"]
     ];
 
-    let currentLang = (localStorage.getItem("mjte_lang") === "es") ? "es" : "ca";
+    const urlLang = new URLSearchParams(window.location.search).get("lang");
+let currentLang = (urlLang === "es" || urlLang === "ca")
+  ? urlLang
+  : (localStorage.getItem("mjte_lang") === "es" ? "es" : "ca");
+if (urlLang === "es" || urlLang === "ca") {
+  localStorage.setItem("mjte_lang", urlLang);
+}
     function t() { return I18N[currentLang] || I18N.ca; }
 
     const fallbackData = { editorials: [], tematic: [], mjte: [] };
