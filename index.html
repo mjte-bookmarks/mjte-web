@@ -142,8 +142,23 @@
       flex-direction: column;
       gap: 4px;
       cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease;
     }
-    .result-item:hover { border-color: var(--accent); }
+    .result-item:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .result-thumb {
+      width: 100%;
+      height: 150px;
+      object-fit: contain;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px;
+      margin-bottom: 4px;
+      display: block;
+    }
     .result-album {
       font-size: 0.78rem;
       font-weight: 700;
@@ -229,7 +244,7 @@
       background: #fcfbf8;
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 9px;
+      padding: 6px;
       text-align: center;
       cursor: pointer;
       transition: transform 0.16s ease, box-shadow 0.16s ease;
@@ -247,7 +262,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 10px;
+      padding: 3px;
       font-weight: 700;
       font-size: 0.92rem;
       line-height: 1.25;
@@ -257,7 +272,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      border-radius: 7px;
+      border-radius: 5px;
       display: block;
     }
     .featured-title { margin-top: 8px; font-size: 0.92rem; font-weight: 700; color: var(--ink); }
@@ -807,8 +822,28 @@
       return clean;
     }
 
+    function stripTrailingCodeAndParens(str = "", isMjte = false) {
+      let out = String(str).trim();
+      let prev = "";
+      while (out && out !== prev) {
+        prev = out;
+        out = out
+          .replace(/\s*\([^)]*\)\s*$/g, "")
+          .replace(/(?:[\s\-–—_]+0*\d{3,4})\s*$/g, "")
+          .trim();
+        if (isMjte) {
+          out = out
+            .replace(/\s*\([^)]*\s*$/g, "")
+            .replace(/(?:[\s\-–—_]+0*\d{1,4})\s*$/g, "")
+            .trim();
+        }
+      }
+      return out;
+    }
+
     function formatTitleAndAuthor(rawTitle = "", options = {}) {
       const stripRef = Boolean(options.stripRef);
+      const isMjte = Boolean(options.isMjte);
       const folderHint = String(options.folderHint || "").trim();
       const folderHintAlt = String(options.folderHintAlt || "").trim();
 
@@ -816,11 +851,16 @@
         .replace(/\.(jpe?g|png|webp|gif)$/i, "")
         .replace(/^ed\.?\s*[^-]+-\s*\d+\s*/i, "")
         .replace(/\)\s*0*\d+\s*$/, ")")
-        .replace(/\s*\([^)]*\)\s*$/, "")
-        .replace(/\s*0*\d+\s*$/, "")
         .replace(/\s+\d+\s+de(?:\s+\d+)?$/i, "")
         .replace(/\s+de$/i, "")
         .replace(/\.{2,}/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      cleaned = stripTrailingCodeAndParens(cleaned, isMjte);
+
+      cleaned = cleaned
+        .replace(/\s*0*\d+\s*$/, "")
         .replace(/\s+/g, " ")
         .trim();
 
@@ -834,10 +874,11 @@
           .replace(/^(?:poblaciones\s+)?barcelona\s+\d+\s+barris\s*[-–—:·]?\s*0*\d*\s*/i, "")
           .replace(/^(?:ref\.?\s*)?\d+\s*[-–—:·]\s*/i, "")
           .replace(/\s*[-–—]\s*(?:ref\.?\s*)?\d+(?=\s*[-–—]|$)/gi, " ")
-          .replace(/\s*\([^)]*\)\s*$/, "")
           .replace(/\s{2,}/g, " ")
           .trim();
       }
+
+      cleaned = stripTrailingCodeAndParens(cleaned, isMjte);
       if (cleaned === ".") return "";
       return cleaned;
     }
@@ -1145,6 +1186,7 @@
       const tr = t();
       const pairedItems = buildPairedGalleryItems(items || []);
       const stripRef = shouldStripRefInCurrentAlbum();
+      const isMjte = currentAlbum === "mjte";
       const folderHint = currentPath[currentPath.length - 1] || "";
       const folderHintAlt = localizeFolderName(folderHint, currentAlbum, currentLang);
 
@@ -1152,7 +1194,7 @@
       for (const it of pairedItems) {
         if (it._overview) continue;
         const gNum = extractBaseGroupNum(it);
-        const title = formatTitleAndAuthor(it.nom || "", { stripRef, folderHint, folderHintAlt });
+        const title = formatTitleAndAuthor(it.nom || "", { stripRef, isMjte, folderHint, folderHintAlt });
         if (gNum !== Number.MAX_SAFE_INTEGER && title && title !== "." && !groupTitleMap.has(gNum)) {
           groupTitleMap.set(gNum, title);
         }
@@ -1165,7 +1207,7 @@
         const hay = [
           it.nom || "",
           inherited,
-          formatTitleAndAuthor(it.nom || "", { stripRef, folderHint, folderHintAlt }),
+          formatTitleAndAuthor(it.nom || "", { stripRef, isMjte, folderHint, folderHintAlt }),
           it.frontal || "",
           it.darrera || ""
         ].join(" ");
@@ -1212,7 +1254,7 @@
       galleryGrid.innerHTML = pageItems.map((it, idx) => {
         const frontUrl = resolveImageUrl(it.frontal || it.darrera);
         const backUrl = it.darrera ? resolveImageUrl(it.darrera) : "";
-        const rawBase = formatTitleAndAuthor(it.nom || tr.bookmarkPrefix(start + idx + 1), { stripRef, folderHint, folderHintAlt });
+        const rawBase = formatTitleAndAuthor(it.nom || tr.bookmarkPrefix(start + idx + 1), { stripRef, isMjte, folderHint, folderHintAlt });
         const gNum = extractBaseGroupNum(it);
         const groupNum = String(gNum === Number.MAX_SAFE_INTEGER ? 0 : gNum).padStart(4, "0");
         const inheritedTitle = groupTitleMap.get(gNum) || "";
@@ -1349,15 +1391,18 @@
             albumLabel,
             path: [...path],
             label: localFolder,
-            sub: subPath
+            sub: subPath,
+            frontal: "",
+            darrera: ""
           });
         }
 
         if (Array.isArray(node.items)) {
           const stripRef = albumKey === "mjte";
+          const isMjte = albumKey === "mjte";
           for (const it of node.items) {
             const rawName = it.nom || it.frontal || it.darrera || "";
-            const cleanName = formatTitleAndAuthor(rawName, { stripRef, folderHint: rawFolder, folderHintAlt: localFolder });
+            const cleanName = formatTitleAndAuthor(rawName, { stripRef, isMjte, folderHint: rawFolder, folderHintAlt: localFolder });
             const hay = `${rawName} ${cleanName} ${folderVariants.join(" ")} ${it.frontal || ""} ${it.darrera || ""}`;
             if (normalizeText(hay).includes(q)) {
               out.push({
@@ -1365,7 +1410,9 @@
                 albumLabel,
                 path: [...path],
                 label: cleanName || rawName,
-                sub: localFolder || albumLabel
+                sub: localFolder || albumLabel,
+                frontal: it.frontal || "",
+                darrera: it.darrera || ""
               });
             }
           }
@@ -1397,7 +1444,7 @@
         const albumLabel = tr.albumNames[albumKey];
         const albumVariants = [albumLabel, I18N.ca.albumNames[albumKey], I18N.es.albumNames[albumKey]];
         if (albumVariants.some(v => normalizeText(v).includes(q))) {
-          matches.push({ albumKey, albumLabel, path: [], label: albumLabel, sub: tr.albumLabel });
+          matches.push({ albumKey, albumLabel, path: [], label: albumLabel, sub: tr.albumLabel, frontal: "", darrera: "" });
         }
         if (treeData && treeData[albumKey]) {
           collectTreeMatches(albumKey, albumLabel, treeData[albumKey], q, matches);
@@ -1410,7 +1457,9 @@
                 albumLabel,
                 path: [rawName],
                 label: localizeFolderName(rawName, albumKey, currentLang),
-                sub: tr.subFolderLabel
+                sub: tr.subFolderLabel,
+                frontal: "",
+                darrera: ""
               });
             }
           });
@@ -1426,13 +1475,17 @@
       const limited = matches.slice(0, 120);
       searchResultsTitle.textContent = tr.searchResultsTitle(searchInput.value.trim(), matches.length);
       searchResultsList.innerHTML = limited.length
-        ? limited.map((m, i) => `
-            <li class="result-item" data-idx="${i}">
-              <span class="result-album">${m.albumLabel}</span>
-              <span>${m.label}</span>
-              <span class="result-sub">${m.sub}</span>
-            </li>
-          `).join("")
+        ? limited.map((m, i) => {
+            const thumb = resolveImageUrl(m.frontal || m.darrera);
+            return `
+              <li class="result-item" data-idx="${i}">
+                ${thumb ? `<img class="result-thumb" src="${thumb}" alt="${m.label}" loading="lazy" onerror="this.remove();" />` : ""}
+                <span class="result-album">${m.albumLabel}</span>
+                <span>${m.label}</span>
+                <span class="result-sub">${m.sub}</span>
+              </li>
+            `;
+          }).join("")
         : `<li class="result-item"><span>${tr.noSearchMatches}</span></li>`;
 
       searchResultsList._matches = limited;
@@ -1490,6 +1543,20 @@
       if (!item || !searchResultsList._matches) return;
       const m = searchResultsList._matches[parseInt(item.dataset.idx, 10)];
       if (!m) return;
+
+      if (m.frontal || m.darrera) {
+        lbFront = resolveImageUrl(m.frontal || m.darrera);
+        lbBack = m.darrera ? resolveImageUrl(m.darrera) : "";
+        lightboxTitle.textContent = m.label || "";
+        lbSideBtn.style.display = lbBack ? "inline-block" : "none";
+        setLightboxSide(false);
+        lbZoom = 1;
+        lbRotate = 0;
+        applyTransform();
+        lightbox.classList.add("open");
+        return;
+      }
+
       currentAlbum = m.albumKey;
       currentPath = Array.isArray(m.path) ? [...m.path] : [];
       currentPage = 1;
