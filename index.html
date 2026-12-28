@@ -857,6 +857,17 @@
         .replace(/\s+/g, " ")
         .trim();
 
+      // Treu tot el prefix fins al codi -0001, -0002, etc. (especialment útil a MJTE)
+      if (isMjte || /^.*[\s\-–—_]+0*\d{3,4}(?:\s|$)/.test(cleaned)) {
+        cleaned = cleaned.replace(/^.*?[\s\-–—_]+0*\d{3,4}(?=\s|$)/, "").trim();
+      }
+
+      // Neteja específica per a sèries tipus "Faros Del Mundo-0001 Aniva Rock - Faros del Mundo (D...)"
+      cleaned = cleaned
+        .replace(/^faros?\s+del\s+mundo[\s\-–—_]*0*\d+\s*/i, "")
+        .replace(/\s*[-–—]\s*faros?\s+del\s+mundo(?:\s*\([^)]*)?\s*$/i, "")
+        .trim();
+
       cleaned = stripTrailingCodeAndParens(cleaned, isMjte);
 
       cleaned = cleaned
@@ -868,7 +879,9 @@
         for (const hint of [folderHint, folderHintAlt]) {
           if (!hint) continue;
           const escFolder = hint.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-          cleaned = cleaned.replace(new RegExp(`^${escFolder}\\s*[-–—:·]?\\s*0*\\d*\\s*`, "i"), "");
+          cleaned = cleaned
+            .replace(new RegExp(`^${escFolder}[\\s\\-–—_]*0*\\d*\\s*`, "i"), "")
+            .replace(new RegExp(`\\s*[\\-–—]\\s*${escFolder}(?:\\s*\\([^)]*)?\\s*$`, "i"), "");
         }
         cleaned = cleaned
           .replace(/^(?:poblaciones\s+)?barcelona\s+\d+\s+barris\s*[-–—:·]?\s*0*\d*\s*/i, "")
