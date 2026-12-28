@@ -826,8 +826,8 @@
       let out = String(text || "").trim();
       if (!out) return "";
 
-      // 1. Elimina tot fins a l'última numeració de sèrie (p. ex. "2026-0001 ", "-0036 ")
-      const afterCode = out.replace(/^.*?[\s\-–—_]*0*\d{3,4}(?=\s|$)/, "").trim();
+      // 1. Elimina tot fins a l'última numeració de sèrie (p. ex. "2025-0001 ", "2026-0001 ", "-0036 ")
+      const afterCode = out.replace(/^.*[\s\-–—_]+0*\d{3,4}(?=\s|$)/, "").trim();
       if (afterCode) out = afterCode;
 
       // 2. Només treu parèntesis finals si no buiden el títol
