@@ -22,6 +22,10 @@
       background: var(--bg);
       color: var(--ink);
     }
+    body.lightbox-open {
+      overflow: hidden;
+      touch-action: none;
+    }
     .wrap { max-width: 1140px; margin: 0 auto; padding: 24px 18px 48px; }
     header {
       display: flex;
@@ -32,7 +36,14 @@
       padding-bottom: 16px;
       flex-wrap: wrap;
     }
-    .brand { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .brand:hover { opacity: 0.88; }
     .brand img { height: 110px; max-height: 130px; width: auto; display: block; }
     .brand-sub { font-size: 1.15rem; font-weight: 700; color: var(--ink); letter-spacing: 0.02em; }
     .title-box { text-align: right; }
@@ -46,17 +57,21 @@
       margin: 20px 0 24px;
       flex-wrap: wrap;
     }
-    .toolbar input, .toolbar select, .toolbar button {
+    .toolbar input, .toolbar select, .toolbar button, .toolbar a.toolbar-link {
       padding: 10px 14px;
       border: 1px solid var(--border);
       border-radius: 8px;
       background: var(--card);
       color: var(--ink);
       font-size: 0.95rem;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
-    .toolbar input { min-width: 260px; }
-    .toolbar button { cursor: pointer; font-weight: 600; }
-    .toolbar button:hover { border-color: var(--accent); color: var(--accent); }
+    .toolbar input { min-width: 260px; display: block; }
+    .toolbar button, .toolbar a.toolbar-link { cursor: pointer; font-weight: 600; }
+    .toolbar button:hover, .toolbar a.toolbar-link:hover { border-color: var(--accent); color: var(--accent); }
     .lang-btn {
       background: var(--accent) !important;
       color: var(--accent-ink) !important;
@@ -147,17 +162,6 @@
     .result-item:hover {
       border-color: var(--accent);
       transform: translateY(-2px);
-    }
-    .result-thumb {
-      width: 100%;
-      height: 150px;
-      object-fit: contain;
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 6px;
-      margin-bottom: 4px;
-      display: block;
     }
     .result-album {
       font-size: 0.78rem;
@@ -451,13 +455,14 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(16, 22, 19, 0.88);
+      background: rgba(16, 22, 19, 0.9);
       z-index: 1000;
       align-items: center;
       justify-content: center;
       flex-direction: column;
       padding: 20px;
       gap: 14px;
+      touch-action: none;
     }
     .lightbox.open { display: flex; }
     .lightbox-stage {
@@ -466,15 +471,22 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      overflow: auto;
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+      position: relative;
     }
+    .lightbox-stage.dragging { cursor: grabbing; }
     .lightbox-stage img {
       max-width: 100%;
       max-height: 100%;
       object-fit: contain;
       border-radius: 8px;
-      transition: transform 0.2s ease;
+      transition: transform 0.06s ease-out;
       transform-origin: center center;
+      user-select: none;
+      -webkit-user-drag: none;
+      will-change: transform;
     }
     .lightbox-controls {
       display: flex;
@@ -495,6 +507,57 @@
     }
     .lightbox-controls button:hover { background: #e3dfd6; }
     .lightbox-title { color: #f7f5f0; font-size: 0.95rem; font-weight: 600; }
+
+    .info-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 22, 19, 0.72);
+      z-index: 1050;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .info-modal.open { display: flex; }
+    .info-modal-card {
+      width: min(92vw, 520px);
+      background: var(--card);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.22);
+      line-height: 1.55;
+    }
+    .info-modal-card h3 {
+      margin: 0 0 10px;
+      font-size: 1.25rem;
+      color: var(--accent);
+    }
+    .info-modal-card p {
+      margin: 0 0 16px;
+      font-size: 0.98rem;
+    }
+    .info-modal-card a {
+      color: var(--accent);
+      font-weight: 700;
+      text-decoration: underline;
+    }
+    .info-modal-actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+    .info-modal-close {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+    .info-modal-close:hover { background: var(--accent-hover); }
 
     @media (max-width: 980px) {
       .folder-list.editorials-compact { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -526,7 +589,7 @@
 <body>
   <div class="wrap">
     <header>
-      <div class="brand">
+      <div class="brand" id="brandHome" role="button" tabindex="0" aria-label="Torna a l'inici" title="Torna a l'inici">
         <img src="img/logo.png" alt="Logo MJTE" />
         <div class="brand-sub">Mª José i Enric</div>
       </div>
@@ -543,7 +606,7 @@
         <option value="desc">Ordenar Z–A</option>
       </select>
       <button id="helpBtn" type="button">?</button>
-      <button id="repeatsBtn" type="button" onclick="showInfo('repeats')">Repetits</button>
+      <a id="repeatsBtn" class="toolbar-link" href="https://photos.app.goo.gl/yyohTvMxYhj3Y9Wx9" target="_blank" rel="noopener noreferrer">Repetits</a>
       <button id="langBtn" class="lang-btn" type="button" aria-label="Canvia l'idioma">ES</button>
     </div>
 
@@ -619,6 +682,16 @@
     </div>
   </div>
 
+  <div id="infoModal" class="info-modal" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+    <div class="info-modal-card">
+      <h3 id="infoModalTitle"></h3>
+      <p id="infoModalBody"></p>
+      <div class="info-modal-actions">
+        <button type="button" id="infoModalClose" class="info-modal-close">Tancar</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const R2_BASE_URL = "https://pub-95f083f69a594b05b2acffea16da9cfc.r2.dev";
     const PAGE_SIZE = 50;
@@ -628,6 +701,7 @@
         pageTitle: "MJTE — Col·lecció de Punts de Llibre",
         siteTitle: "Col·lecció de Punts de Llibre",
         siteSubtitle: "Cada punt de llibre guarda una història",
+        brandAria: "Torna a l'inici",
         searchPlaceholder: "Cerca àlbum, carpeta, títol o autor...",
         sortAsc: "Ordenar A–Z",
         sortDesc: "Ordenar Z–A",
@@ -658,16 +732,20 @@
         missingR2: "Sense imatge a R2",
         puzzleMounted: g => `Puzle muntat ${g}`,
         bookmarkPrefix: i => `Punt ${i}`,
-        helpAlert: "Cerca àlbum, carpeta, títol o autor; entra a les subcarpetes, fes servir Darrera per veure el revers i Girar / Zoom al visor.",
+        helpAlert: "Cerca àlbum, carpeta, títol o autor (mínim 2 lletres); entra a les subcarpetes, fes servir Darrera per veure el revers i Girar / Zoom al visor.",
         scrollTop: "↑ Dalt",
         rotate: "↻ Girar",
         close: "✕ Tancar",
-        pendingSuffix: ": contingut pendent d'omplir.",
+        closePlain: "Tancar",
         sections: {
-          repeats: "Repetits",
           about: "Qui som",
           origin: "Origen de MJTE",
           contact: "Contacte"
+        },
+        infoContent: {
+          about: "Som un matrimoni jubilat de Barcelona que vam començar guardant punts de llibre en caixetes, fins que els intercanvis ens van ensenyar a classificar-los i, sobretot, a fer amistat i germanor amb altres col·leccionistes. Aquest web vol compartir la nostra modesta col·lecció i facilitar el contacte amb qui comparteix aquesta passió.",
+          origin: "Les sigles uneixen les nostres inicials —MJ (Mª José) i E (Enric)— amb la T del nostre estimat i enyorat amic Toni Gascón (EPD). El seu gran ajut i generositat al principi ens van marcar el camí, i aquest nom és el nostre petit homenatge i agraïment.",
+          contact: 'Per a intercanvis, consultes o simplement saludar, ens pots escriure a <a href="mailto:punts.mjte@gmail.com">punts.mjte@gmail.com</a>.'
         },
         subFolderLabel: "Carpeta",
         albumLabel: "Àlbum"
@@ -676,6 +754,7 @@
         pageTitle: "MJTE — Colección de Marcapáginas",
         siteTitle: "Colección de Marcapáginas",
         siteSubtitle: "Cada marcapáginas guarda una historia",
+        brandAria: "Volver al inicio",
         searchPlaceholder: "Busca álbum, carpeta, título o autor...",
         sortAsc: "Ordenar A–Z",
         sortDesc: "Ordenar Z–A",
@@ -698,24 +777,28 @@
         jumpTo: "Ir a:",
         pageOption: p => `Página ${p}`,
         ofPages: n => `de ${n}`,
-        itemsCount: n => `(${n} piezas)`,
+        itemsCount: n => `(${n} marcapáginas)`,
         front: "Frontal",
         back: "Dorso",
         zoom: "🔍 Zoom",
         noBackAlert: "Este marcapáginas no tiene imagen del dorso.",
         missingR2: "Sin imagen en R2",
         puzzleMounted: g => `Puzle montado ${g}`,
-        bookmarkPrefix: i => `Pieza ${i}`,
-        helpAlert: "Busca álbum, carpeta, título o autor; entra en las subcarpetas, usa Dorso para ver el reverso y Girar / Zoom en el visor.",
+        bookmarkPrefix: i => `Marcapáginas ${i}`,
+        helpAlert: "Busca álbum, carpeta, título o autor (mínimo 2 letras); entra en las subcarpetas, usa Dorso para ver el reverso y Girar / Zoom en el visor.",
         scrollTop: "↑ Arriba",
         rotate: "↻ Girar",
         close: "✕ Cerrar",
-        pendingSuffix: ": contenido pendiente de rellenar.",
+        closePlain: "Cerrar",
         sections: {
-          repeats: "Repetidos",
           about: "Quiénes somos",
           origin: "Origen de MJTE",
           contact: "Contacto"
+        },
+        infoContent: {
+          about: "Somos un matrimonio jubilado de Barcelona que empezamos guardando marcapáginas en cajitas, hasta que los intercambios nos enseñaron a clasificarlos y, sobre todo, a hacer amistad y hermandad con otros coleccionistas. Esta web quiere compartir nuestra modesta colección y facilitar el contacto con quien comparte esta pasión.",
+          origin: "Las siglas unen nuestras iniciales —MJ (Mª José) y E (Enric)— con la T de nuestro querido y recordado amigo Toni Gascón (D.E.P.). Su gran ayuda y generosidad al principio nos marcaron el camino, y este nombre es nuestro pequeño homenaje y agradecimiento.",
+          contact: 'Para intercambios, consultas o simplemente saludar, puedes escribirnos a <a href="mailto:punts.mjte@gmail.com">punts.mjte@gmail.com</a>.'
         },
         subFolderLabel: "Carpeta",
         albumLabel: "Álbum"
@@ -766,6 +849,7 @@
     let currentAlbum = null;
     let currentPath = [];
     let currentPage = 1;
+    let searchTimer = null;
 
     function resolveImageUrl(relPath) {
       if (!relPath) return "";
@@ -814,7 +898,6 @@
       return clean;
     }
 
-    // Neteja específica per MJTE: talla fins a 2025-0001 / 2026-0001 i treu parèntesis finals, conservant "- MJTE"
     function stripMjteSeriesPrefix(text = "") {
       let out = String(text || "").trim();
       if (!out) return "";
@@ -832,7 +915,6 @@
       return out;
     }
 
-    // Neteja específica per Temàtic: treu "ACC Garrotxa-0001 ", "Flores Chinas-0001 ", etc.
     function stripLeadingSeriesPrefix(text = "") {
       let out = String(text || "").trim();
       if (!out) return "";
@@ -1012,6 +1094,7 @@
       return info && Number.isFinite(info.num) ? info.num : Number.MAX_SAFE_INTEGER;
     }
 
+    const brandHome = document.getElementById("brandHome");
     const albumsGrid = document.getElementById("albumsGrid");
     const subview = document.getElementById("subview");
     const subviewTitle = document.getElementById("subviewTitle");
@@ -1032,9 +1115,14 @@
     const langBtn = document.getElementById("langBtn");
     const scrollTopBtn = document.getElementById("scrollTopBtn");
     const lightbox = document.getElementById("lightbox");
+    const lightboxStage = document.querySelector(".lightbox-stage");
     const lightboxImg = document.getElementById("lightboxImg");
     const lightboxTitle = document.getElementById("lightboxTitle");
     const lbSideBtn = document.getElementById("lbSide");
+    const infoModal = document.getElementById("infoModal");
+    const infoModalTitle = document.getElementById("infoModalTitle");
+    const infoModalBody = document.getElementById("infoModalBody");
+    const infoModalClose = document.getElementById("infoModalClose");
 
     function applyStaticTranslations() {
       const tr = t();
@@ -1042,6 +1130,8 @@
       document.title = tr.pageTitle;
       document.getElementById("siteTitle").textContent = tr.siteTitle;
       document.getElementById("siteSubtitle").textContent = tr.siteSubtitle;
+      brandHome.setAttribute("aria-label", tr.brandAria);
+      brandHome.setAttribute("title", tr.brandAria);
       searchInput.placeholder = tr.searchPlaceholder;
       sortSelect.options[0].textContent = tr.sortAsc;
       sortSelect.options[1].textContent = tr.sortDesc;
@@ -1057,7 +1147,20 @@
       scrollTopBtn.textContent = tr.scrollTop;
       document.getElementById("lbRotate").textContent = tr.rotate;
       document.getElementById("lbClose").textContent = tr.close;
+      infoModalClose.textContent = tr.closePlain;
       langBtn.textContent = tr.langToggle;
+    }
+
+    function goHome() {
+      clearTimeout(searchTimer);
+      currentAlbum = null;
+      currentPath = [];
+      currentPage = 1;
+      searchInput.value = "";
+      searchResults.classList.remove("active");
+      subview.classList.remove("active");
+      albumsGrid.style.display = "grid";
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function getNodeAt(albumKey, path) {
@@ -1319,7 +1422,11 @@
     function renderGlobalSearch() {
       const tr = t();
       const q = normalizeText(searchInput.value);
-      if (!q) { searchResults.classList.remove("active"); albumsGrid.style.display = "grid"; return; }
+      if (!q || q.length < 2) {
+        searchResults.classList.remove("active");
+        albumsGrid.style.display = "grid";
+        return;
+      }
 
       const matches = [];
       Object.keys(tr.albumNames).forEach(albumKey => {
@@ -1333,13 +1440,10 @@
       });
 
       matches.sort((a, b) => sortSelect.value === "desc" ? b.label.localeCompare(a.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" }) : a.label.localeCompare(b.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" }));
-      const limited = matches.slice(0, 120);
+      const limited = matches.slice(0, 40);
       searchResultsTitle.textContent = tr.searchResultsTitle(searchInput.value.trim(), matches.length);
       searchResultsList.innerHTML = limited.length
-        ? limited.map((m, i) => {
-            const thumb = resolveImageUrl(m.frontal || m.darrera);
-            return `<li class="result-item" data-idx="${i}">${thumb ? `<img class="result-thumb" src="${thumb}" alt="${m.label}" loading="lazy" onerror="this.remove();" />` : ""}<span class="result-album">${m.albumLabel}</span><span>${m.label}</span><span class="result-sub">${m.sub}</span></li>`;
-          }).join("")
+        ? limited.map((m, i) => `<li class="result-item" data-idx="${i}"><span class="result-album">${m.albumLabel}</span><span>${m.label}</span><span class="result-sub">${m.sub}</span></li>`).join("")
         : `<li class="result-item"><span>${tr.noSearchMatches}</span></li>`;
       searchResultsList._matches = limited;
       albumsGrid.style.display = "none";
@@ -1347,6 +1451,14 @@
     }
 
     function handleSearchOrSort() { currentPage = 1; if (currentAlbum) renderView(); else renderGlobalSearch(); }
+
+    brandHome.addEventListener("click", goHome);
+    brandHome.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        goHome();
+      }
+    });
 
     langBtn.addEventListener("click", () => {
       currentLang = currentLang === "ca" ? "es" : "ca";
@@ -1372,39 +1484,128 @@
       const depth = parseInt(btn.dataset.depth, 10);
       currentPath = depth < 0 ? [] : currentPath.slice(0, depth + 1); currentPage = 1; renderView();
     });
+
+    document.getElementById("clearSearchBtn").addEventListener("click", () => {
+      clearTimeout(searchTimer);
+      searchInput.value = "";
+      searchResults.classList.remove("active");
+      albumsGrid.style.display = currentAlbum ? "none" : "grid";
+      if (currentAlbum) renderView();
+      searchInput.focus();
+    });
+
+    backBtn.addEventListener("click", () => {
+      currentPage = 1;
+      if (currentPath.length > 0) { currentPath.pop(); searchInput.value = ""; renderView(); }
+      else { currentAlbum = null; currentPath = []; subview.classList.remove("active"); handleSearchOrSort(); }
+    });
+
+    searchInput.addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      const val = searchInput.value.trim();
+      if (!val) {
+        searchResults.classList.remove("active");
+        albumsGrid.style.display = currentAlbum ? "none" : "grid";
+        if (currentAlbum) renderView();
+        return;
+      }
+      if (val.length < 2) return;
+      searchTimer = setTimeout(handleSearchOrSort, 250);
+    });
+
+    sortSelect.addEventListener("change", handleSearchOrSort);
+    document.getElementById("helpBtn").addEventListener("click", () => alert(t().helpAlert));
+
+    function showInfo(key) {
+      const tr = t();
+      const title = tr.sections[key] || key;
+      const body = tr.infoContent[key] || "";
+      infoModalTitle.textContent = title;
+      infoModalBody.innerHTML = body;
+      infoModal.classList.add("open");
+    }
+
+    infoModalClose.addEventListener("click", () => infoModal.classList.remove("open"));
+    infoModal.addEventListener("click", e => {
+      if (e.target === infoModal) infoModal.classList.remove("open");
+    });
+
+    window.addEventListener("scroll", () => scrollTopBtn.classList.toggle("visible", window.scrollY > 320), { passive: true });
+    scrollTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+
+    let lbZoom = 1, lbRotate = 0, lbPanX = 0, lbPanY = 0, lbFront = "", lbBack = "", lbShowingBack = false;
+    let lbDragging = false, lbDragStartX = 0, lbDragStartY = 0, lbOriginPanX = 0, lbOriginPanY = 0;
+
+    function applyTransform() {
+      lightboxImg.style.transform = `translate(${lbPanX}px, ${lbPanY}px) scale(${lbZoom}) rotate(${lbRotate}deg)`;
+    }
+    function resetViewTransform() {
+      lbZoom = 1; lbRotate = 0; lbPanX = 0; lbPanY = 0;
+      applyTransform();
+    }
+    function setLightboxSide(showBack) {
+      const tr = t();
+      lbShowingBack = showBack && Boolean(lbBack);
+      lightboxImg.src = lbShowingBack ? lbBack : lbFront;
+      lbSideBtn.textContent = lbShowingBack ? tr.front : tr.back;
+    }
+    function openLightbox(front, back, title, startBack) {
+      lbFront = front; lbBack = back;
+      lightboxTitle.textContent = title || "";
+      lbSideBtn.style.display = lbBack ? "inline-block" : "none";
+      setLightboxSide(startBack);
+      resetViewTransform();
+      document.body.classList.add("lightbox-open");
+      lightbox.classList.add("open");
+    }
+    function closeLightbox() {
+      lbDragging = false;
+      lightboxStage.classList.remove("dragging");
+      lightbox.classList.remove("open");
+      document.body.classList.remove("lightbox-open");
+    }
+
+    lightboxStage.addEventListener("pointerdown", e => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      lbDragging = true;
+      lbDragStartX = e.clientX;
+      lbDragStartY = e.clientY;
+      lbOriginPanX = lbPanX;
+      lbOriginPanY = lbPanY;
+      lightboxStage.classList.add("dragging");
+      lightboxStage.setPointerCapture(e.pointerId);
+    });
+    lightboxStage.addEventListener("pointermove", e => {
+      if (!lbDragging) return;
+      const dx = e.clientX - lbDragStartX;
+      const dy = e.clientY - lbDragStartY;
+      const maxPan = Math.max(180, (lbZoom - 1) * 520 + 320);
+      lbPanX = Math.max(-maxPan, Math.min(maxPan, lbOriginPanX + dx));
+      lbPanY = Math.max(-maxPan, Math.min(maxPan, lbOriginPanY + dy));
+      applyTransform();
+    });
+    function endLightboxDrag(e) {
+      if (!lbDragging) return;
+      lbDragging = false;
+      lightboxStage.classList.remove("dragging");
+      if (e && lightboxStage.hasPointerCapture(e.pointerId)) {
+        lightboxStage.releasePointerCapture(e.pointerId);
+      }
+    }
+    lightboxStage.addEventListener("pointerup", endLightboxDrag);
+    lightboxStage.addEventListener("pointercancel", endLightboxDrag);
+
     searchResultsList.addEventListener("click", e => {
       const item = e.target.closest(".result-item[data-idx]");
       if (!item || !searchResultsList._matches) return;
       const m = searchResultsList._matches[parseInt(item.dataset.idx, 10)];
       if (!m) return;
       if (m.frontal || m.darrera) {
-        lbFront = resolveImageUrl(m.frontal || m.darrera);
-        lbBack = m.darrera ? resolveImageUrl(m.darrera) : "";
-        lightboxTitle.textContent = m.label || "";
-        lbSideBtn.style.display = lbBack ? "inline-block" : "none";
-        setLightboxSide(false); lbZoom = 1; lbRotate = 0; applyTransform(); lightbox.classList.add("open");
+        openLightbox(resolveImageUrl(m.frontal || m.darrera), m.darrera ? resolveImageUrl(m.darrera) : "", m.label || "", false);
         return;
       }
       currentAlbum = m.albumKey; currentPath = Array.isArray(m.path) ? [...m.path] : []; currentPage = 1; searchInput.value = ""; renderView();
     });
-
-    document.getElementById("clearSearchBtn").addEventListener("click", () => { searchInput.value = ""; searchResults.classList.remove("active"); albumsGrid.style.display = "grid"; searchInput.focus(); });
-    backBtn.addEventListener("click", () => {
-      currentPage = 1;
-      if (currentPath.length > 0) { currentPath.pop(); searchInput.value = ""; renderView(); }
-      else { currentAlbum = null; currentPath = []; subview.classList.remove("active"); handleSearchOrSort(); }
-    });
-    searchInput.addEventListener("input", handleSearchOrSort);
-    sortSelect.addEventListener("change", handleSearchOrSort);
-    document.getElementById("helpBtn").addEventListener("click", () => alert(t().helpAlert));
-    function showInfo(key) { const tr = t(); alert((tr.sections[key] || key) + tr.pendingSuffix); }
-
-    window.addEventListener("scroll", () => scrollTopBtn.classList.toggle("visible", window.scrollY > 320), { passive: true });
-    scrollTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-
-    let lbZoom = 1, lbRotate = 0, lbFront = "", lbBack = "", lbShowingBack = false;
-    function applyTransform() { lightboxImg.style.transform = `scale(${lbZoom}) rotate(${lbRotate}deg)`; }
-    function setLightboxSide(showBack) { const tr = t(); lbShowingBack = showBack && Boolean(lbBack); lightboxImg.src = lbShowingBack ? lbBack : lbFront; lbSideBtn.textContent = lbShowingBack ? tr.front : tr.back; }
 
     galleryGrid.addEventListener("click", e => {
       const card = e.target.closest(".bookmark-card");
@@ -1422,19 +1623,21 @@
         return;
       }
       if (e.target.closest(".js-zoom") || e.target.closest(".card-photo")) {
-        lbFront = front; lbBack = back; lightboxTitle.textContent = card.dataset.title || "";
-        lbSideBtn.style.display = lbBack ? "inline-block" : "none";
-        setLightboxSide(card.dataset.side === "back"); lbZoom = 1; lbRotate = 0; applyTransform(); lightbox.classList.add("open");
+        openLightbox(front, back, card.dataset.title || "", card.dataset.side === "back");
       }
     });
 
     document.getElementById("lbRotate").addEventListener("click", () => { lbRotate = (lbRotate + 90) % 360; applyTransform(); });
     document.getElementById("lbZoomIn").addEventListener("click", () => { lbZoom = Math.min(4, +(lbZoom + 0.35).toFixed(2)); applyTransform(); });
-    document.getElementById("lbZoomOut").addEventListener("click", () => { lbZoom = Math.max(1, +(lbZoom - 0.35).toFixed(2)); applyTransform(); });
-    document.getElementById("lbZoomReset").addEventListener("click", () => { lbZoom = 1; lbRotate = 0; applyTransform(); });
-    lbSideBtn.addEventListener("click", () => { if (lbBack) setLightboxSide(!lbShowingBack); });
-    document.getElementById("lbClose").addEventListener("click", () => lightbox.classList.remove("open"));
-    lightbox.addEventListener("click", e => { if (e.target === lightbox) lightbox.classList.remove("open"); });
+    document.getElementById("lbZoomOut").addEventListener("click", () => {
+      lbZoom = Math.max(1, +(lbZoom - 0.35).toFixed(2));
+      if (lbZoom === 1) { lbPanX = 0; lbPanY = 0; }
+      applyTransform();
+    });
+    document.getElementById("lbZoomReset").addEventListener("click", resetViewTransform);
+    lbSideBtn.addEventListener("click", () => { if (lbBack) { setLightboxSide(!lbShowingBack); lbPanX = 0; lbPanY = 0; applyTransform(); } });
+    document.getElementById("lbClose").addEventListener("click", closeLightbox);
+    lightbox.addEventListener("click", e => { if (e.target === lightbox) closeLightbox(); });
 
     applyStaticTranslations();
 
