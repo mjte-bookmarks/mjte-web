@@ -826,20 +826,19 @@
       let out = String(text || "").trim();
       if (!out) return "";
 
-      out = out
-        // 1. Elimina tot fins a l'última numeració de sèrie (-0036, _0001, 2025-0036...)
-        .replace(/^.*?[\s\-–—_]+0*\d{3,4}(?=\s|$|-)/, "")
-        // 2. Elimina prefixos tipus "Faros Del Mundo-0001" o "MJTE Petit Príncep 2025-0001"
-        .replace(/^(?:faros?\s+del\s+mundo|mjte(?:\s+[^-–—\d]+?)?(?:\s+\d{2,4})?)[\s\-–—_]*0*\d{1,4}(?=\s|$|-)/i, "")
-        // 3. Elimina una numeració inicial residual tipus "0001 " o "0036 - "
-        .replace(/^0*\d{3,4}(?:\s*[-–—_.:·]+\s*|\s+)/, "")
-        // 4. Elimina coletilles repetides tipus "- Faros del Mundo (...)"
-        .replace(/\s*[-–—]\s*faros?\s+del\s+mundo(?:\s*\([^)]*)?\s*$/i, "")
-        // 5. Elimina el parèntesi final (p. ex. "(Petit Princep 2025)")
-        .replace(/\s*\([^)]*\)\s*$/g, "")
-        // 6. Neteja separadors sobrants als extrems
-        .replace(/^[\s\-–—_.:·]+|[\s\-–—_.:·]+$/g, "")
-        .trim();
+      // 1. Elimina tot fins a l'última numeració de sèrie (p. ex. "2026-0001 ", "-0036 ")
+      const afterCode = out.replace(/^.*?[\s\-–—_]*0*\d{3,4}(?=\s|$)/, "").trim();
+      if (afterCode) out = afterCode;
+
+      // 2. Només treu parèntesis finals si no buiden el títol
+      const withoutParens = out.replace(/\s*\([^)]*\)\s*$/g, "").trim();
+      if (withoutParens) out = withoutParens;
+
+      // 3. Treu coletilles repetides de "Faros del Mundo", però CONSERVA "- MJTE"
+      out = out.replace(/\s*[-–—]\s*faros?\s+del\s+mundo(?:\s*\([^)]*)?\s*$/i, "").trim();
+
+      // 4. Neteja separadors sobrants als extrems
+      out = out.replace(/^[\s\-–—_.:·]+|[\s\-–—_.:·]+$/g, "").trim();
 
       return out;
     }
@@ -849,15 +848,15 @@
       let prev = "";
       while (out && out !== prev) {
         prev = out;
-        out = out
-          .replace(/\s*\([^)]*\)\s*$/g, "")
-          .replace(/(?:[\s\-–—_]+0*\d{3,4})\s*$/g, "")
-          .trim();
+        const nextParens = out.replace(/\s*\([^)]*\)\s*$/g, "").trim();
+        if (nextParens) out = nextParens;
+        const nextCode = out.replace(/(?:[\s\-–—_]+0*\d{3,4})\s*$/g, "").trim();
+        if (nextCode) out = nextCode;
         if (isMjte) {
-          out = out
-            .replace(/\s*\([^)]*\s*$/g, "")
-            .replace(/(?:[\s\-–—_]+0*\d{1,4})\s*$/g, "")
-            .trim();
+          const nextOpenParen = out.replace(/\s*\([^)]*\s*$/g, "").trim();
+          if (nextOpenParen) out = nextOpenParen;
+          const nextShortCode = out.replace(/(?:[\s\-–—_]+0*\d{1,4})\s*$/g, "").trim();
+          if (nextShortCode) out = nextShortCode;
         }
       }
       return out;
@@ -866,8 +865,6 @@
     function formatTitleAndAuthor(rawTitle = "", options = {}) {
       const stripRef = Boolean(options.stripRef);
       const isMjte = Boolean(options.isMjte);
-      const folderHint = String(options.folderHint || "").trim();
-      const folderHintAlt = String(options.folderHintAlt || "").trim();
 
       let cleaned = String(rawTitle)
         .replace(/\.(jpe?g|png|webp|gif)$/i, "")
@@ -879,7 +876,6 @@
         .replace(/\s+/g, " ")
         .trim();
 
-      // Treu tot el prefix fins al codi -0001, -0002, etc. (especialment útil a MJTE)
       if (isMjte || /^.*[\s\-–—_]+0*\d{3,4}(?:\s|$|-)/.test(cleaned)) {
         const stripped = stripMjteSeriesPrefix(cleaned);
         if (stripped) cleaned = stripped;
@@ -887,19 +883,7 @@
 
       cleaned = stripTrailingCodeAndParens(cleaned, isMjte);
 
-      cleaned = cleaned
-        .replace(/\s*0*\d+\s*$/, "")
-        .replace(/\s+/g, " ")
-        .trim();
-
-      if (stripRef) {
-        for (const hint of [folderHint, folderHintAlt]) {
-          if (!hint) continue;
-          const escFolder = hint.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-          cleaned = cleaned
-            .replace(new RegExp(`^${escFolder}[\\s\\-–—_]*0*\\d*\\s*`, "i"), "")
-            .replace(new RegExp(`\\s*[\\-–—]\\s*${escFolder}(?:\\s*\\([^)]*)?\\s*$`, "i"), "");
-        }
+      if (stripRef && !isMjte) {
         cleaned = cleaned
           .replace(/^(?:poblaciones\s+)?barcelona\s+\d+\s+barris\s*[-–—:·]?\s*0*\d*\s*/i, "")
           .replace(/^(?:ref\.?\s*)?\d+\s*[-–—:·]\s*/i, "")
@@ -908,7 +892,6 @@
           .trim();
       }
 
-      cleaned = stripTrailingCodeAndParens(cleaned, isMjte);
       if (isMjte) {
         const finalStripped = stripMjteSeriesPrefix(cleaned);
         if (finalStripped) cleaned = finalStripped;
@@ -1311,7 +1294,7 @@
         const backUrl = it.darrera ? resolveImageUrl(it.darrera) : "";
         const fallbackTitle = tr.bookmarkPrefix(start + idx + 1);
         const rawFormatted = formatTitleAndAuthor(it.nom || fallbackTitle, { stripRef, isMjte, folderHint, folderHintAlt });
-        const rawBase = stripMjteSeriesPrefix(rawFormatted) || rawFormatted;
+        const rawBase = isMjte ? (stripMjteSeriesPrefix(rawFormatted) || rawFormatted) : rawFormatted;
         const gNum = extractBaseGroupNum(it);
         const groupNum = String(gNum === Number.MAX_SAFE_INTEGER ? 0 : gNum).padStart(4, "0");
         const inheritedTitle = groupTitleMap.get(gNum) || "";
