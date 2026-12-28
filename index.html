@@ -1,33 +1,1754 @@
-function formatTitleAndAuthor(rawTitle = "", options = {}) {
-  const stripRef = Boolean(options.stripRef);
-  const isMjte = Boolean(options.isMjte);
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MJTE — Col·lecció de Punts de Llibre</title>
+  <style>
+    :root {
+      --bg: #f7f5f0;
+      --ink: #1f2421;
+      --muted: #5c625e;
+      --card: #ffffff;
+      --border: #e3dfd6;
+      --accent: #1e4d3b;
+      --accent-ink: #ffffff;
+      --accent-hover: #15382b;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    .wrap { max-width: 1140px; margin: 0 auto; padding: 24px 18px 48px; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .brand img { height: 110px; max-height: 130px; width: auto; display: block; }
+    .brand-sub { font-size: 1.15rem; font-weight: 700; color: var(--ink); letter-spacing: 0.02em; }
+    .title-box { text-align: right; }
+    .title-box h1 { margin: 0; font-size: 1.45rem; font-weight: 600; }
+    .title-box p { margin: 4px 0 0; font-style: italic; color: var(--muted); }
 
-  let cleaned = String(rawTitle)
-    .replace(/\.(jpe?g|png|webp|gif)$/i, "")
-    .replace(/^ed\.?\s*[^-]+-\s*\d+\s*/i, "")
-    .replace(/\)\s*0*\d+\s*$/, ")")
-    .replace(/\s+\d+\s+de(?:\s+\d+)?$/i, "")
-    .replace(/\s+de$/i, "")
-    .replace(/\.{2,}/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+    .toolbar {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 20px 0 24px;
+      flex-wrap: wrap;
+    }
+    .toolbar input, .toolbar select, .toolbar button {
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--ink);
+      font-size: 0.95rem;
+    }
+    .toolbar input { min-width: 260px; }
+    .toolbar button { cursor: pointer; font-weight: 600; }
+    .toolbar button:hover { border-color: var(--accent); color: var(--accent); }
+    .lang-btn {
+      background: var(--accent) !important;
+      color: var(--accent-ink) !important;
+      border-color: var(--accent) !important;
+    }
+    .lang-btn:hover { background: var(--accent-hover) !important; }
 
-  if (isMjte) {
-    const stripped = stripMjteSeriesPrefix(cleaned);
-    return stripped === "." ? "" : stripped;
-  }
+    .albums {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .albums { grid-template-columns: 1fr; }
+      .title-box { text-align: left; }
+    }
+    .album-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .album-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
+    }
+    .album-card img {
+      width: 100%;
+      height: 320px;
+      object-fit: contain;
+      padding: 16px;
+      background: #fcfbf8;
+      border-radius: 8px;
+      display: block;
+    }
+    .album-name { margin-top: 10px; font-weight: 700; font-size: 1.05rem; }
 
-  cleaned = stripTrailingCodeAndParens(cleaned, false);
+    .search-results {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 22px;
+    }
+    .search-results.active { display: block; }
+    .search-results-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .search-results-head h2 { margin: 0; font-size: 1.15rem; }
+    .clear-search-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .result-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fcfbf8;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .result-item:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .result-thumb {
+      width: 100%;
+      height: 150px;
+      object-fit: contain;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px;
+      margin-bottom: 4px;
+      display: block;
+    }
+    .result-album {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+    .result-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
 
-  if (stripRef) {
-    cleaned = cleaned
-      .replace(/^(?:poblaciones\s+)?barcelona\s+\d+\s+barris\s*[-–—:·]?\s*0*\d*\s*/i, "")
-      .replace(/^(?:ref\.?\s*)?\d+\s*[-–—:·]\s*/i, "")
-      .replace(/\s*[-–—]\s*(?:ref\.?\s*)?\d+(?=\s*[-–—]|$)/gi, " ")
-      .replace(/\s{2,}/g, " ")
-      .trim();
-  }
+    .subview {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .subview.active { display: block; }
 
-  if (cleaned === ".") return "";
-  return cleaned;
-}
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(30, 77, 59, 0.22);
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .back-btn:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+    .breadcrumb {
+      font-size: 0.92rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .breadcrumb button {
+      background: none;
+      border: none;
+      padding: 2px 4px;
+      color: var(--accent);
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.92rem;
+      border-radius: 4px;
+    }
+    .breadcrumb button:hover { text-decoration: underline; }
+
+    .featured-section { margin: 12px 0 24px; }
+    .section-label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 16px 0 10px;
+    }
+    .featured-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .featured-card {
+      background: #fcfbf8;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .featured-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.07);
+    }
+    .featured-thumb {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border-radius: 7px;
+      background: linear-gradient(145deg, #274e3f, #162d24);
+      color: #f7f5f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      line-height: 1.25;
+      overflow: hidden;
+    }
+    .featured-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 5px;
+      display: block;
+    }
+    .featured-title { margin-top: 8px; font-size: 0.92rem; font-weight: 700; color: var(--ink); }
+    .featured-meta { margin-top: 2px; font-size: 0.76rem; color: var(--muted); }
+
+    .folder-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 8px;
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .folder-list.editorials-compact {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px 10px;
+    }
+    .folder-list li {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #fcfbf8;
+      font-size: 0.88rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .folder-list li:hover {
+      border-color: var(--accent);
+      background: #f0f5f2;
+    }
+    .folder-list li.has-sub::before { content: "📁 "; }
+    .folder-list li.empty-msg { cursor: default; grid-column: 1 / -1; }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .bookmark-card {
+      background: #fcfbf8;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .card-photo {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      border-radius: 7px;
+      overflow: hidden;
+      background: #ece9e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-in;
+      position: relative;
+    }
+    .card-photo.img-missing {
+      background: #f3f4f6;
+      color: var(--muted);
+      font-size: 0.78rem;
+      padding: 8px;
+      text-align: center;
+    }
+    .card-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .bookmark-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-align: center;
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      overflow-wrap: anywhere;
+      line-height: 1.3;
+      min-height: 2.5em;
+      max-width: 100%;
+    }
+    .bookmark-actions {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .btn-mini {
+      flex: 1 1 auto;
+      padding: 5px 8px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .btn-mini:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+    .pagination button {
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--ink);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pagination button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    .pagination-select-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .pagination select {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pagination-info {
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .scroll-top-btn {
+      position: fixed;
+      right: 20px;
+      bottom: 22px;
+      z-index: 900;
+      display: none;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(30, 77, 59, 0.28);
+    }
+    .scroll-top-btn.visible { display: inline-flex; align-items: center; gap: 6px; }
+    .scroll-top-btn:hover { background: var(--accent-hover); }
+
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 22, 19, 0.88);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 20px;
+      gap: 14px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-stage {
+      width: min(92vw, 760px);
+      height: min(74vh, 720px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+    }
+    .lightbox-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 8px;
+      transition: transform 0.2s ease;
+      transform-origin: center center;
+    }
+    .lightbox-controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+    }
+    .lightbox-controls button {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--ink);
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .lightbox-controls button:hover { background: #e3dfd6; }
+    .lightbox-title { color: #f7f5f0; font-size: 0.95rem; font-weight: 600; }
+
+    @media (max-width: 980px) {
+      .folder-list.editorials-compact { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .wrap { padding: 16px 12px 68px; }
+      .brand img { height: 84px; }
+      .toolbar input { min-width: 100%; }
+      .featured-grid,
+      .folder-list.editorials-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .bookmark-card { padding: 6px; }
+      .btn-mini { padding: 5px 6px; font-size: 0.72rem; }
+      .scroll-top-btn { right: 14px; bottom: 16px; padding: 9px 12px; font-size: 0.82rem; }
+    }
+
+    footer {
+      margin-top: 36px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    footer a { color: var(--ink); text-decoration: none; margin: 0 8px; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <img src="img/logo.png" alt="Logo MJTE" />
+        <div class="brand-sub">Mª José i Enric</div>
+      </div>
+      <div class="title-box">
+        <h1 id="siteTitle">Col·lecció de Punts de Llibre</h1>
+        <p id="siteSubtitle">Cada punt de llibre guarda una història</p>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <input id="searchInput" type="search" placeholder="Cerca àlbum, carpeta, títol o autor..." />
+      <select id="sortSelect">
+        <option value="asc">Ordenar A–Z</option>
+        <option value="desc">Ordenar Z–A</option>
+      </select>
+      <button id="helpBtn" type="button">?</button>
+      <button id="repeatsBtn" type="button" onclick="showInfo('repeats')">Repetits</button>
+      <button id="langBtn" class="lang-btn" type="button" aria-label="Canvia l'idioma">ES</button>
+    </div>
+
+    <main>
+      <section id="searchResults" class="search-results" aria-live="polite">
+        <div class="search-results-head">
+          <h2 id="searchResultsTitle">Resultats de la cerca</h2>
+          <button id="clearSearchBtn" class="clear-search-btn" type="button">Neteja la cerca</button>
+        </div>
+        <ul id="searchResultsList" class="result-grid"></ul>
+      </section>
+
+      <section id="albumsGrid" class="albums">
+        <article class="album-card" data-album="editorials">
+          <img src="img/editorials.jpg" alt="Àlbum Editorials" />
+          <div class="album-name">Editorials</div>
+        </article>
+        <article class="album-card" data-album="tematic">
+          <img src="img/tematic.jpg" alt="Àlbum Temàtic" />
+          <div class="album-name" id="albumTematicName">Temàtic</div>
+        </article>
+        <article class="album-card" data-album="mjte">
+          <img src="img/mjte.jpg" alt="Àlbum MJTE" />
+          <div class="album-name">MJTE</div>
+        </article>
+      </section>
+
+      <section id="subview" class="subview">
+        <div class="nav-bar">
+          <button id="backBtn" class="back-btn" type="button">← Tornar als àlbums</button>
+          <div id="breadcrumb" class="breadcrumb"></div>
+        </div>
+        <h2 id="subviewTitle" style="margin-top:0;"></h2>
+
+        <div id="featuredEditorials" class="featured-section" style="display:none;">
+          <p class="section-label" id="featuredLabel">Editorials destacades</p>
+          <div id="featuredEditorialsGrid" class="featured-grid"></div>
+        </div>
+
+        <p id="generalListLabel" class="section-label" style="display:none;">Carpetes i subcarpetes</p>
+        <ul id="folderList" class="folder-list"></ul>
+
+        <p id="galleryLabel" class="section-label" style="display:none;">Punts de llibre</p>
+        <div id="galleryGrid" class="gallery-grid"></div>
+        <nav id="pagination" class="pagination" aria-label="Paginació de punts de llibre" style="display:none;"></nav>
+      </section>
+    </main>
+
+    <footer>
+      <div>
+        <a id="linkAbout" href="#qui-som" onclick="showInfo('about');return false;">Qui som</a> ·
+        <a id="linkOrigin" href="#origen" onclick="showInfo('origin');return false;">Origen de MJTE</a> ·
+        <a id="linkContact" href="#contacte" onclick="showInfo('contact');return false;">Contacte</a>
+      </div>
+      <div style="margin-top:8px;">© MJTE — Maria José i Enric</div>
+    </footer>
+  </div>
+
+  <button id="scrollTopBtn" class="scroll-top-btn" type="button" aria-label="Torna a dalt">↑ Dalt</button>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
+    <div id="lightboxTitle" class="lightbox-title"></div>
+    <div class="lightbox-stage">
+      <img id="lightboxImg" src="" alt="Punt de llibre" />
+    </div>
+    <div class="lightbox-controls">
+      <button type="button" id="lbRotate">↻ Girar</button>
+      <button type="button" id="lbZoomOut">− Zoom</button>
+      <button type="button" id="lbZoomReset">100%</button>
+      <button type="button" id="lbZoomIn">+ Zoom</button>
+      <button type="button" id="lbSide">Darrera</button>
+      <button type="button" id="lbClose">✕ Tancar</button>
+    </div>
+  </div>
+
+  <script>
+    const R2_BASE_URL = "https://pub-95f083f69a594b05b2acffea16da9cfc.r2.dev";
+    const PAGE_SIZE = 50;
+
+    const I18N = {
+      ca: {
+        pageTitle: "MJTE — Col·lecció de Punts de Llibre",
+        siteTitle: "Col·lecció de Punts de Llibre",
+        siteSubtitle: "Cada punt de llibre guarda una història",
+        searchPlaceholder: "Cerca àlbum, carpeta, títol o autor...",
+        sortAsc: "Ordenar A–Z",
+        sortDesc: "Ordenar Z–A",
+        repeats: "Repetits",
+        langToggle: "ES",
+        searchResultsTitle: (q, n) => `Resultats per "${q}" (${n})`,
+        clearSearch: "Neteja la cerca",
+        noSearchMatches: "No s'ha trobat cap àlbum, carpeta ni punt de llibre.",
+        albumNames: { editorials: "Editorials", tematic: "Temàtic", mjte: "MJTE" },
+        backToAlbums: "← Tornar als àlbums",
+        backToParent: name => `← Tornar a ${name}`,
+        featuredLabel: "Editorials destacades",
+        featuredInCollection: "A la col·lecció",
+        featuredHighlight: "Destacada",
+        foldersLabel: "Carpetes i subcarpetes",
+        emptyFolders: "No hi ha coincidències ni subcarpetes (o falta publicar <code>arbre.json</code> a R2).",
+        galleryLabel: "Punts de llibre",
+        prevPage: "← Anterior",
+        nextPage: "Següent →",
+        jumpTo: "Anar a:",
+        pageOption: p => `Pàgina ${p}`,
+        ofPages: n => `de ${n}`,
+        itemsCount: n => `(${n} punts)`,
+        front: "Frontal",
+        back: "Darrera",
+        zoom: "🔍 Zoom",
+        noBackAlert: "Aquest punt de llibre no té imatge del darrera.",
+        missingR2: "Sense imatge a R2",
+        puzzleMounted: g => `Puzle muntat ${g}`,
+        bookmarkPrefix: i => `Punt ${i}`,
+        helpAlert: "Cerca àlbum, carpeta, títol o autor; entra a les subcarpetes, fes servir Darrera per veure el revers i Girar / Zoom al visor.",
+        scrollTop: "↑ Dalt",
+        rotate: "↻ Girar",
+        close: "✕ Tancar",
+        pendingSuffix: ": contingut pendent d'omplir.",
+        sections: {
+          repeats: "Repetits",
+          about: "Qui som",
+          origin: "Origen de MJTE",
+          contact: "Contacte"
+        },
+        subFolderLabel: "Carpeta",
+        albumLabel: "Àlbum"
+      },
+      es: {
+        pageTitle: "MJTE — Colección de Marcapáginas",
+        siteTitle: "Colección de Marcapáginas",
+        siteSubtitle: "Cada marcapáginas guarda una historia",
+        searchPlaceholder: "Busca álbum, carpeta, título o autor...",
+        sortAsc: "Ordenar A–Z",
+        sortDesc: "Ordenar Z–A",
+        repeats: "Repetidos",
+        langToggle: "CA",
+        searchResultsTitle: (q, n) => `Resultados para "${q}" (${n})`,
+        clearSearch: "Limpiar búsqueda",
+        noSearchMatches: "No se ha encontrado ningún álbum, carpeta ni marcapáginas.",
+        albumNames: { editorials: "Editoriales", tematic: "Temático", mjte: "MJTE" },
+        backToAlbums: "← Volver a los álbumes",
+        backToParent: name => `← Volver a ${name}`,
+        featuredLabel: "Editoriales destacadas",
+        featuredInCollection: "En la colección",
+        featuredHighlight: "Destacada",
+        foldersLabel: "Carpetas y subcarpetas",
+        emptyFolders: "No hay coincidencias ni subcarpetas (o falta publicar <code>arbre.json</code> en R2).",
+        galleryLabel: "Marcapáginas",
+        prevPage: "← Anterior",
+        nextPage: "Siguiente →",
+        jumpTo: "Ir a:",
+        pageOption: p => `Página ${p}`,
+        ofPages: n => `de ${n}`,
+        itemsCount: n => `(${n} piezas)`,
+        front: "Frontal",
+        back: "Dorso",
+        zoom: "🔍 Zoom",
+        noBackAlert: "Este marcapáginas no tiene imagen del dorso.",
+        missingR2: "Sin imagen en R2",
+        puzzleMounted: g => `Puzle montado ${g}`,
+        bookmarkPrefix: i => `Pieza ${i}`,
+        helpAlert: "Busca álbum, carpeta, título o autor; entra en las subcarpetas, usa Dorso para ver el reverso y Girar / Zoom en el visor.",
+        scrollTop: "↑ Arriba",
+        rotate: "↻ Girar",
+        close: "✕ Cerrar",
+        pendingSuffix: ": contenido pendiente de rellenar.",
+        sections: {
+          repeats: "Repetidos",
+          about: "Quiénes somos",
+          origin: "Origen de MJTE",
+          contact: "Contacto"
+        },
+        subFolderLabel: "Carpeta",
+        albumLabel: "Álbum"
+      }
+    };
+
+    const FOLDER_PAIRS = [
+      ["espectaculos liceu", "Espectacles Liceu", "Espectáculos Liceu"],
+      ["espectacles liceu", "Espectacles Liceu", "Espectáculos Liceu"],
+      ["petit liceu", "Petit Liceu", "Petit Liceu"],
+      ["liceu", "Liceu", "Liceu"],
+      ["espectaculos", "Espectacles", "Espectáculos"],
+      ["espectacles", "Espectacles", "Espectáculos"],
+      ["poblaciones", "Poblacions", "Poblaciones"],
+      ["barcelona", "Barcelona", "Barcelona"],
+      ["animales", "Animals", "Animales"],
+      ["arquitectura", "Arquitectura", "Arquitectura"],
+      ["arte", "Art", "Arte"],
+      ["ciencias", "Ciències", "Ciencias"],
+      ["cine", "Cinema", "Cine"],
+      ["deportes", "Esports", "Deportes"],
+      ["flora", "Flora", "Flora"],
+      ["geografia", "Geografia", "Geografía"],
+      ["historia", "Història", "Historia"],
+      ["literatura", "Literatura", "Literatura"],
+      ["musica", "Música", "Música"],
+      ["pintura", "Pintura", "Pintura"],
+      ["transportes", "Transports", "Transportes"],
+      ["viajes", "Viatges", "Viajes"]
+    ];
+
+    let currentLang = (localStorage.getItem("mjte_lang") === "es") ? "es" : "ca";
+    function t() { return I18N[currentLang] || I18N.ca; }
+
+    const fallbackData = {
+      editorials: [],
+      tematic: [],
+      mjte: []
+    };
+
+    const FEATURED_EDITORIALS = [
+      { label: "Libros del Asteroide", img: "img/ed_asteroide.jpg" },
+      { label: "Hermida", img: "img/ed_hermida.jpg" },
+      { label: "Impedimenta", img: "img/ed_impedimenta.jpg" },
+      { label: "Reino de Cordelia", img: "img/ed_cordelia.jpg" },
+      { label: "Salamandra", img: "img/ed_salamandra.jpg" },
+      { label: "Satori", img: "img/ed_satori.jpg" }
+    ];
+
+    let data = fallbackData;
+    let treeData = null;
+    let currentAlbum = null;
+    let currentPath = [];
+    let currentPage = 1;
+
+    function resolveImageUrl(relPath) {
+      if (!relPath) return "";
+      const cleaned = String(relPath).replace(/^\/?punts\//i, "").replace(/^\/+/, "");
+      const encoded = cleaned.split("/").map(seg => encodeURIComponent(seg)).join("/");
+      return R2_BASE_URL ? `${R2_BASE_URL.replace(/\/+$/, "")}/${encoded}` : encoded;
+    }
+
+    function normalizeText(str = "") {
+      return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    }
+
+    function stripEditorialPrefix(name = "") {
+      return name.replace(/^ed\.?\s+/i, "").trim();
+    }
+
+    function localizeFolderName(rawName = "", albumKey = "", targetLang = currentLang) {
+      const cleanRaw = albumKey === "editorials" ? stripEditorialPrefix(rawName) : String(rawName || "").trim();
+      const norm = normalizeText(cleanRaw);
+
+      for (const [key, caLabel, esLabel] of FOLDER_PAIRS) {
+        const chosen = targetLang === "es" ? esLabel : caLabel;
+        if (norm === key) return chosen;
+        if (norm.startsWith(key + " ")) {
+          const rest = cleanRaw.slice(key.length).trim();
+          return `${chosen} ${rest}`.trim();
+        }
+      }
+      return cleanRaw;
+    }
+
+    function getFolderSearchVariants(rawName = "", albumKey = "") {
+      return Array.from(new Set([
+        rawName,
+        localizeFolderName(rawName, albumKey, "ca"),
+        localizeFolderName(rawName, albumKey, "es")
+      ].filter(Boolean)));
+    }
+
+    function stripParentPrefix(name = "", parentNames = []) {
+      let clean = String(name).trim();
+      for (const parent of parentNames) {
+        if (!parent) continue;
+        const escaped = String(parent).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const next = clean.replace(new RegExp(`^${escaped}(?:\\s*[-–—:·|]+\\s*|\\s+)`, "i"), "").trim();
+        if (next && next.toLowerCase() !== clean.toLowerCase()) {
+          clean = next;
+        }
+      }
+      return clean;
+    }
+
+    function stripMjteSeriesPrefix(text = "") {
+      let out = String(text || "").trim();
+      if (!out) return "";
+
+      // 1. Talla fins a l'últim codi de sèrie de la capçalera (p. ex. "2025-0001 ", "2026-0001 ", "-0001 ")
+      const afterCode = out.replace(/^.*?(?:20\d{2}[\s\-–—_]+)?0*\d{3,4}(?=\s|$)/, "").trim();
+      if (afterCode) out = afterCode;
+
+      // 2. Elimina parèntesis finals (i parèntesis oberts sense tancar al final) si no buiden el títol
+      const withoutParens = out
+        .replace(/\s*\([^)]*\)\s*$/g, "")
+        .replace(/\s*\([^)]*$/g, "")
+        .trim();
+      if (withoutParens) out = withoutParens;
+
+      // 3. Treu coletilles repetides de "Faros del Mundo", però conserva "- MJTE" o qualsevol altre sufix
+      out = out.replace(/\s*[-–—]\s*faros?\s+del\s+mundo(?:\s*\([^)]*)?\s*$/i, "").trim();
+
+      // 4. Neteja separadors sobrants als extrems
+      out = out.replace(/^[\s\-–—_.:·]+|[\s\-–—_.:·]+$/g, "").trim();
+
+      return out;
+    }
+
+    function stripTrailingCodeAndParens(str = "", isMjte = false) {
+      let out = String(str).trim();
+      let prev = "";
+      while (out && out !== prev) {
+        prev = out;
+        const nextParens = out.replace(/\s*\([^)]*\)\s*$/g, "").trim();
+        if (nextParens) out = nextParens;
+        const nextCode = out.replace(/(?:[\s\-–—_]+0*\d{3,4})\s*$/g, "").trim();
+        if (nextCode) out = nextCode;
+        if (isMjte) {
+          const nextOpenParen = out.replace(/\s*\([^)]*\s*$/g, "").trim();
+          if (nextOpenParen) out = nextOpenParen;
+          const nextShortCode = out.replace(/(?:[\s\-–—_]+0*\d{1,4})\s*$/g, "").trim();
+          if (nextShortCode) out = nextShortCode;
+        }
+      }
+      return out;
+    }
+
+    function formatTitleAndAuthor(rawTitle = "", options = {}) {
+      const stripRef = Boolean(options.stripRef);
+      const isMjte = Boolean(options.isMjte);
+
+      let cleaned = String(rawTitle)
+        .replace(/\.(jpe?g|png|webp|gif)$/i, "")
+        .replace(/^ed\.?\s*[^-]+-\s*\d+\s*/i, "")
+        .replace(/\)\s*0*\d+\s*$/, ")")
+        .replace(/\s+\d+\s+de(?:\s+\d+)?$/i, "")
+        .replace(/\s+de$/i, "")
+        .replace(/\.{2,}/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (isMjte) {
+        const stripped = stripMjteSeriesPrefix(cleaned);
+        return stripped === "." ? "" : stripped;
+      }
+
+      cleaned = stripTrailingCodeAndParens(cleaned, false);
+
+      if (stripRef) {
+        cleaned = cleaned
+          .replace(/^(?:poblaciones\s+)?barcelona\s+\d+\s+barris\s*[-–—:·]?\s*0*\d*\s*/i, "")
+          .replace(/^(?:ref\.?\s*)?\d+\s*[-–—:·]\s*/i, "")
+          .replace(/\s*[-–—]\s*(?:ref\.?\s*)?\d+(?=\s*[-–—]|$)/gi, " ")
+          .replace(/\s{2,}/g, " ")
+          .trim();
+      }
+
+      if (cleaned === ".") return "";
+      return cleaned;
+    }
+
+    function extractPairInfo(rawPath = "") {
+      const file = String(rawPath).split("/").pop().replace(/\.[^.]+$/, "");
+      const m = file.match(/^(.*?)[-_ )]?0*(\d+)(?:\s+(.*))?$/);
+      if (!m) return null;
+      const num = parseInt(m[2], 10);
+      const head = normalizeText((m[1] || "").replace(/\(|\)/g, ""));
+      const tail = normalizeText(m[3] || "");
+      return {
+        num,
+        isOdd: num % 2 === 1,
+        isEven: num % 2 === 0,
+        pairKey: `${head}|${tail}`
+      };
+    }
+
+    function isPuzzleOverviewItem(item = {}) {
+      const raw = `${item.frontal || ""} ${item.darrera || ""} ${item.nom || ""}`;
+      return (
+        /(?:^|[\s\-–—])_0*\d+(?:\s|$)/i.test(raw) ||
+        /\.0(?:\.[a-z0-9]+)?(?:\s|$|[()])/i.test(raw)
+      );
+    }
+
+    function buildPairedGalleryItems(items = []) {
+      const rawList = (Array.isArray(items) ? items : []).map(it => ({
+        nom: it.nom || "",
+        frontal: it.frontal || "",
+        darrera: it.darrera || ""
+      }));
+
+      const evenByKey = new Map();
+      const evenByTitle = new Map();
+
+      for (const it of rawList) {
+        if (isPuzzleOverviewItem(it)) continue;
+        const src = it.frontal || it.darrera || it.nom;
+        const info = extractPairInfo(src);
+        const cleanTitle = normalizeText(formatTitleAndAuthor(it.nom || src));
+
+        if (info && info.isEven) {
+          const k = `${info.pairKey}#${info.num}`;
+          if (!evenByKey.has(k)) evenByKey.set(k, src);
+          if (cleanTitle && !evenByTitle.has(cleanTitle)) evenByTitle.set(cleanTitle, []);
+          if (cleanTitle) evenByTitle.get(cleanTitle).push({ num: info.num, src });
+        }
+      }
+
+      const paired = [];
+
+      for (const it of rawList) {
+        const src = it.frontal || it.darrera || it.nom;
+        const isOverview = isPuzzleOverviewItem(it);
+        const info = extractPairInfo(src);
+        const cleanTitle = normalizeText(formatTitleAndAuthor(it.nom || src));
+
+        if (!isOverview && info && info.isEven) continue;
+
+        let frontal = it.frontal || it.darrera || "";
+        let darrera = it.darrera || "";
+
+        if (!isOverview && !darrera && info && info.isOdd) {
+          let candidateEven =
+            evenByKey.get(`${info.pairKey}#${info.num + 1}`) ||
+            evenByKey.get(`${info.pairKey}#${info.num - 1}`) ||
+            "";
+
+          if (!candidateEven && cleanTitle && evenByTitle.has(cleanTitle)) {
+            const candidates = evenByTitle.get(cleanTitle);
+            const match =
+              candidates.find(c => c.num === info.num + 1) ||
+              candidates.find(c => c.num === info.num - 1) ||
+              candidates[0];
+            if (match) candidateEven = match.src;
+          }
+
+          if (candidateEven && candidateEven !== frontal) {
+            darrera = candidateEven;
+          }
+        }
+
+        paired.push({
+          nom: it.nom || src,
+          frontal,
+          darrera,
+          _num: info ? info.num : Number.MAX_SAFE_INTEGER,
+          _overview: isOverview
+        });
+      }
+
+      const seenPaths = new Set();
+      const uniquePairs = [];
+      for (const it of paired) {
+        const key = `${it.frontal || ""}|${it.darrera || ""}|${it._num}|${it._overview ? 1 : 0}`;
+        if (seenPaths.has(key)) continue;
+        seenPaths.add(key);
+        uniquePairs.push(it);
+      }
+
+      return uniquePairs;
+    }
+
+    function isNumberedEditorialPath() {
+      if (currentAlbum !== "editorials") return false;
+      return currentPath.some(seg => {
+        const norm = normalizeText(stripEditorialPrefix(seg));
+        return norm.includes("salamandra") || norm.includes("anagrama");
+      });
+    }
+
+    function isNumberedTematicPath() {
+      if (currentAlbum !== "tematic") return false;
+      return currentPath.some(seg => {
+        const norm = normalizeText(seg);
+        return (
+          norm.includes("espectaculos liceu") ||
+          norm.includes("espectacles liceu")
+        );
+      });
+    }
+
+    function isNumberedFolderPath() {
+      return isNumberedEditorialPath() || isNumberedTematicPath();
+    }
+
+    function shouldStripRefInCurrentAlbum() {
+      if (currentAlbum === "mjte") return true;
+      if (currentAlbum === "tematic") return !isNumberedTematicPath();
+      return currentAlbum === "editorials" && !isNumberedEditorialPath();
+    }
+
+    function extractReferenceNum(item) {
+      const fromFile = extractPairInfo(item.frontal || item.darrera || item.nom);
+      if (fromFile && Number.isFinite(fromFile.num)) return fromFile.num;
+
+      const text = String(item.nom || "");
+      const m = text.match(/(?:^|[\s\-–—(])0*(\d{1,4})(?:[\s\-–—).]|$)/);
+      if (m) return parseInt(m[1], 10);
+      return Number.MAX_SAFE_INTEGER;
+    }
+
+    function extractBaseGroupNum(item = {}) {
+      const raw = String(item.frontal || item.darrera || item.nom || "");
+      const m = raw.match(/[-_ ]0*(\d{1,4})(?:\.0)?(?=\s|[-_.]|$)/);
+      if (m) return parseInt(m[1], 10);
+      const info = extractPairInfo(raw);
+      return info && Number.isFinite(info.num) ? info.num : Number.MAX_SAFE_INTEGER;
+    }
+
+    const albumsGrid = document.getElementById("albumsGrid");
+    const subview = document.getElementById("subview");
+    const subviewTitle = document.getElementById("subviewTitle");
+    const backBtn = document.getElementById("backBtn");
+    const breadcrumb = document.getElementById("breadcrumb");
+    const folderList = document.getElementById("folderList");
+    const galleryGrid = document.getElementById("galleryGrid");
+    const galleryLabel = document.getElementById("galleryLabel");
+    const paginationEl = document.getElementById("pagination");
+    const featuredEditorials = document.getElementById("featuredEditorials");
+    const featuredEditorialsGrid = document.getElementById("featuredEditorialsGrid");
+    const generalListLabel = document.getElementById("generalListLabel");
+    const searchResults = document.getElementById("searchResults");
+    const searchResultsTitle = document.getElementById("searchResultsTitle");
+    const searchResultsList = document.getElementById("searchResultsList");
+    const searchInput = document.getElementById("searchInput");
+    const sortSelect = document.getElementById("sortSelect");
+    const langBtn = document.getElementById("langBtn");
+    const scrollTopBtn = document.getElementById("scrollTopBtn");
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightboxImg");
+    const lightboxTitle = document.getElementById("lightboxTitle");
+    const lbSideBtn = document.getElementById("lbSide");
+
+    function applyStaticTranslations() {
+      const tr = t();
+      document.documentElement.lang = currentLang;
+      document.title = tr.pageTitle;
+      document.getElementById("siteTitle").textContent = tr.siteTitle;
+      document.getElementById("siteSubtitle").textContent = tr.siteSubtitle;
+      searchInput.placeholder = tr.searchPlaceholder;
+      sortSelect.options[0].textContent = tr.sortAsc;
+      sortSelect.options[1].textContent = tr.sortDesc;
+      document.getElementById("repeatsBtn").textContent = tr.repeats;
+      document.getElementById("clearSearchBtn").textContent = tr.clearSearch;
+      document.getElementById("albumTematicName").textContent = tr.albumNames.tematic;
+      document.getElementById("featuredLabel").textContent = tr.featuredLabel;
+      generalListLabel.textContent = tr.foldersLabel;
+      galleryLabel.textContent = tr.galleryLabel;
+      document.getElementById("linkAbout").textContent = tr.sections.about;
+      document.getElementById("linkOrigin").textContent = tr.sections.origin;
+      document.getElementById("linkContact").textContent = tr.sections.contact;
+      scrollTopBtn.textContent = tr.scrollTop;
+      document.getElementById("lbRotate").textContent = tr.rotate;
+      document.getElementById("lbClose").textContent = tr.close;
+      langBtn.textContent = tr.langToggle;
+    }
+
+    function getNodeAt(albumKey, path) {
+      if (!treeData || !treeData[albumKey]) return null;
+      if (path.length === 0) return { subcarpetes: treeData[albumKey], items: [] };
+      let node = treeData[albumKey][path[0]];
+      for (let i = 1; i < path.length && node; i++) {
+        node = node.subcarpetes ? node.subcarpetes[path[i]] : null;
+      }
+      return node || null;
+    }
+
+    function getSubfolderNames(node) {
+      if (!node || !node.subcarpetes) return [];
+      return Object.keys(node.subcarpetes);
+    }
+
+    function renderBreadcrumb() {
+      if (!currentAlbum) {
+        breadcrumb.innerHTML = "";
+        return;
+      }
+      const tr = t();
+      const parts = [];
+      parts.push(`<button type="button" data-depth="-1">${tr.albumNames[currentAlbum]}</button>`);
+      currentPath.forEach((seg, idx) => {
+        const display = localizeFolderName(seg, currentAlbum, currentLang);
+        parts.push(`<span>/</span><button type="button" data-depth="${idx}">${display}</button>`);
+      });
+      breadcrumb.innerHTML = parts.join(" ");
+    }
+
+    function renderFeaturedEditorials(allEditorials, queryNorm) {
+      const tr = t();
+      const orderedFeatured = [...FEATURED_EDITORIALS].sort((a, b) =>
+        sortSelect.value === "desc"
+          ? b.label.localeCompare(a.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
+          : a.label.localeCompare(b.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
+      );
+
+      const cards = orderedFeatured.map(item => {
+        const targetNorm = normalizeText(item.label);
+        const match = allEditorials.find(raw => normalizeText(stripEditorialPrefix(raw)) === targetNorm);
+        const visible = !queryNorm || targetNorm.includes(queryNorm) || (match && normalizeText(match).includes(queryNorm));
+        if (!visible) return "";
+
+        return `
+          <article class="featured-card" data-open="${match || ""}" title="${item.label}">
+            <div class="featured-thumb">
+              <img src="${item.img}" alt="${item.label}" onerror="this.remove(); this.parentElement.textContent='${item.label.replace(/'/g, "\\'")}';" />
+            </div>
+            <div class="featured-title">${item.label}</div>
+            <div class="featured-meta">${match ? tr.featuredInCollection : tr.featuredHighlight}</div>
+          </article>
+        `;
+      }).filter(Boolean);
+
+      featuredEditorialsGrid.innerHTML = cards.join("");
+      featuredEditorials.style.display = cards.length ? "block" : "none";
+    }
+
+    function goToPage(page) {
+      currentPage = page;
+      renderView();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderPagination(totalItems, totalPages) {
+      if (totalPages <= 1) {
+        paginationEl.style.display = "none";
+        paginationEl.innerHTML = "";
+        return;
+      }
+      const tr = t();
+      const optionsHtml = Array.from({ length: totalPages }, (_, i) => {
+        const p = i + 1;
+        return `<option value="${p}" ${p === currentPage ? "selected" : ""}>${tr.pageOption(p)}</option>`;
+      }).join("");
+
+      paginationEl.style.display = "flex";
+      paginationEl.innerHTML = `
+        <button type="button" id="prevPageBtn" ${currentPage <= 1 ? "disabled" : ""}>${tr.prevPage}</button>
+        <label class="pagination-select-wrap">
+          <span>${tr.jumpTo}</span>
+          <select id="pageJumpSelect" aria-label="${tr.jumpTo}">${optionsHtml}</select>
+          <span>${tr.ofPages(totalPages)}</span>
+        </label>
+        <button type="button" id="nextPageBtn" ${currentPage >= totalPages ? "disabled" : ""}>${tr.nextPage}</button>
+        <span class="pagination-info">${tr.itemsCount(totalItems)}</span>
+      `;
+
+      document.getElementById("prevPageBtn").addEventListener("click", () => {
+        if (currentPage > 1) goToPage(currentPage - 1);
+      });
+      document.getElementById("nextPageBtn").addEventListener("click", () => {
+        if (currentPage < totalPages) goToPage(currentPage + 1);
+      });
+      document.getElementById("pageJumpSelect").addEventListener("change", e => {
+        const target = parseInt(e.target.value, 10);
+        if (target >= 1 && target <= totalPages && target !== currentPage) {
+          goToPage(target);
+        }
+      });
+    }
+
+    function renderGallery(items, queryNorm) {
+      const tr = t();
+      const pairedItems = buildPairedGalleryItems(items || []);
+      const stripRef = shouldStripRefInCurrentAlbum();
+      const isMjte = currentAlbum === "mjte";
+      const folderHint = currentPath[currentPath.length - 1] || "";
+      const folderHintAlt = localizeFolderName(folderHint, currentAlbum, currentLang);
+
+      const groupTitleMap = new Map();
+      for (const it of pairedItems) {
+        if (it._overview) continue;
+        const gNum = extractBaseGroupNum(it);
+        const title = formatTitleAndAuthor(it.nom || "", { stripRef, isMjte, folderHint, folderHintAlt });
+        if (gNum !== Number.MAX_SAFE_INTEGER && title && title !== "." && !groupTitleMap.has(gNum)) {
+          groupTitleMap.set(gNum, title);
+        }
+      }
+
+      const filtered = pairedItems.filter(it => {
+        if (!queryNorm) return true;
+        const gNum = extractBaseGroupNum(it);
+        const inherited = groupTitleMap.get(gNum) || "";
+        const hay = [
+          it.nom || "",
+          inherited,
+          formatTitleAndAuthor(it.nom || "", { stripRef, isMjte, folderHint, folderHintAlt }),
+          it.frontal || "",
+          it.darrera || ""
+        ].join(" ");
+        return normalizeText(hay).includes(queryNorm);
+      });
+      if (!filtered.length) {
+        galleryLabel.style.display = "none";
+        galleryGrid.innerHTML = "";
+        paginationEl.style.display = "none";
+        return;
+      }
+
+      const numberedMode = isNumberedFolderPath();
+      const hasOverviewInFolder = filtered.some(it => it._overview);
+      const groupNumberedMode = numberedMode || hasOverviewInFolder;
+      const isEditorialGallery = currentAlbum === "editorials";
+      const locale = currentLang === "es" ? "es" : "ca";
+
+      const orderedItems = isEditorialGallery
+        ? [...filtered].sort((a, b) => {
+            const titleA = formatTitleAndAuthor(a.nom || a.frontal || a.darrera || "", {
+              stripRef,
+              isMjte,
+              folderHint,
+              folderHintAlt
+            }) || (a.nom || "");
+            const titleB = formatTitleAndAuthor(b.nom || b.frontal || b.darrera || "", {
+              stripRef,
+              isMjte,
+              folderHint,
+              folderHintAlt
+            }) || (b.nom || "");
+            const cmp = titleA.localeCompare(titleB, locale, { sensitivity: "base", numeric: true });
+            if (cmp !== 0) {
+              return sortSelect.value === "desc" ? -cmp : cmp;
+            }
+            return (a.nom || "").localeCompare(b.nom || "", locale, { sensitivity: "base", numeric: true });
+          })
+        : groupNumberedMode
+          ? [...filtered].sort((a, b) => {
+              const gA = extractBaseGroupNum(a);
+              const gB = extractBaseGroupNum(b);
+              if (gA !== gB) {
+                return sortSelect.value === "desc" ? gB - gA : gA - gB;
+              }
+              const ovA = a._overview ? 0 : 1;
+              const ovB = b._overview ? 0 : 1;
+              if (ovA !== ovB) return ovA - ovB;
+
+              const refA = extractReferenceNum(a);
+              const refB = extractReferenceNum(b);
+              if (refA !== refB) {
+                return sortSelect.value === "desc" ? refB - refA : refA - refB;
+              }
+              return (a.nom || "").localeCompare(b.nom || "", locale, { sensitivity: "base" });
+            })
+          : filtered;
+
+      const totalPages = Math.max(1, Math.ceil(orderedItems.length / PAGE_SIZE));
+      currentPage = Math.min(Math.max(1, currentPage), totalPages);
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const pageItems = orderedItems.slice(start, start + PAGE_SIZE);
+
+      galleryLabel.style.display = "block";
+      galleryGrid.innerHTML = pageItems.map((it, idx) => {
+        const frontUrl = resolveImageUrl(it.frontal || it.darrera);
+        const backUrl = it.darrera ? resolveImageUrl(it.darrera) : "";
+        const fallbackTitle = tr.bookmarkPrefix(start + idx + 1);
+        const rawFormatted = formatTitleAndAuthor(it.nom || fallbackTitle, { stripRef, isMjte, folderHint, folderHintAlt });
+        const rawBase = isMjte ? (stripMjteSeriesPrefix(rawFormatted) || rawFormatted) : rawFormatted;
+        const gNum = extractBaseGroupNum(it);
+        const groupNum = String(gNum === Number.MAX_SAFE_INTEGER ? 0 : gNum).padStart(4, "0");
+        const inheritedTitle = groupTitleMap.get(gNum) || "";
+        const baseTitle = it._overview
+          ? (inheritedTitle || ((!rawBase || rawBase === ".") ? tr.puzzleMounted(groupNum) : rawBase))
+          : ((!rawBase || rawBase === ".") ? fallbackTitle : rawBase);
+        const seqNum = sortSelect.value === "desc"
+          ? (orderedItems.length - (start + idx))
+          : (start + idx + 1);
+        const displayTitle = numberedMode ? `${seqNum} - ${baseTitle}` : baseTitle;
+
+        return `
+          <article class="bookmark-card" data-front="${frontUrl}" data-back="${backUrl}" data-side="front" data-title="${displayTitle}">
+            <div class="card-photo" title="${tr.zoom}">
+              <img class="js-card-img" src="${frontUrl}" loading="lazy" alt="" onerror="this.closest('.card-photo').classList.add('img-missing'); this.closest('.card-photo').textContent='${tr.missingR2.replace(/'/g, "\\'")}';" />
+            </div>
+            <div class="bookmark-title" title="${displayTitle}">${displayTitle}</div>
+            <div class="bookmark-actions">
+              <button type="button" class="btn-mini js-back-btn">${tr.back}</button>
+              <button type="button" class="btn-mini js-zoom">${tr.zoom}</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      renderPagination(orderedItems.length, totalPages);
+    }
+
+    function renderView() {
+      applyStaticTranslations();
+      if (!currentAlbum) {
+        subview.classList.remove("active");
+        handleSearchOrSort();
+        return;
+      }
+
+      const tr = t();
+      searchResults.classList.remove("active");
+      albumsGrid.style.display = "none";
+      subview.classList.add("active");
+
+      const isRoot = currentPath.length === 0;
+      const parentRaw = currentPath.length === 1 ? tr.albumNames[currentAlbum] : currentPath[currentPath.length - 2];
+      const parentLabel = currentPath.length === 1 ? parentRaw : localizeFolderName(parentRaw, currentAlbum, currentLang);
+      backBtn.textContent = isRoot ? tr.backToAlbums : tr.backToParent(parentLabel);
+
+      renderBreadcrumb();
+
+      const lastLabel = isRoot
+        ? tr.albumNames[currentAlbum]
+        : localizeFolderName(currentPath[currentPath.length - 1], currentAlbum, currentLang);
+      subviewTitle.textContent = lastLabel;
+
+      const q = normalizeText(searchInput.value);
+      const node = getNodeAt(currentAlbum, currentPath);
+
+      const rootNames = node ? getSubfolderNames(node) : (data[currentAlbum] || []);
+      if (currentAlbum === "editorials" && isRoot) {
+        renderFeaturedEditorials(rootNames, q);
+        generalListLabel.style.display = "block";
+        folderList.classList.add("editorials-compact");
+      } else {
+        featuredEditorials.style.display = "none";
+        generalListLabel.style.display = rootNames.length ? "block" : "none";
+        folderList.classList.remove("editorials-compact");
+      }
+
+      const rawFolderNames = node ? getSubfolderNames(node) : (isRoot ? (data[currentAlbum] || []) : []);
+      const filteredFolders = rawFolderNames.filter(n => {
+        const variants = getFolderSearchVariants(n, currentAlbum);
+        return !q || variants.some(v => normalizeText(v).includes(q));
+      });
+
+      const foldersToRender = currentAlbum === "editorials"
+        ? [...filteredFolders].sort((a, b) => {
+            const la = localizeFolderName(a, currentAlbum, currentLang);
+            const lb = localizeFolderName(b, currentAlbum, currentLang);
+            return sortSelect.value === "desc"
+              ? lb.localeCompare(la, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
+              : la.localeCompare(lb, currentLang === "es" ? "es" : "ca", { sensitivity: "base" });
+          })
+        : filteredFolders;
+
+      if (foldersToRender.length) {
+        folderList.style.display = "grid";
+        folderList.innerHTML = foldersToRender.map(raw => {
+          const parentHints = [
+            ...currentPath.flatMap(p => [p, localizeFolderName(p, currentAlbum, currentLang)]),
+            ...(currentAlbum === "editorials" && isRoot ? [stripEditorialPrefix(raw)] : [])
+          ];
+          let displayName = localizeFolderName(raw, currentAlbum, currentLang);
+          if (!isRoot) {
+            displayName = stripParentPrefix(displayName, parentHints);
+          }
+          const child = node && node.subcarpetes ? node.subcarpetes[raw] : null;
+          const hasSub = child && getSubfolderNames(child).length > 0;
+          return `<li data-folder="${raw}" class="${hasSub ? "has-sub" : ""}" title="${displayName}">${displayName}</li>`;
+        }).join("");
+      } else if (!node || !(node.items && node.items.length)) {
+        folderList.style.display = "grid";
+        folderList.innerHTML = `<li class="empty-msg">${tr.emptyFolders}</li>`;
+      } else {
+        folderList.style.display = "none";
+        folderList.innerHTML = "";
+      }
+
+      renderGallery(node ? node.items : [], q);
+    }
+
+    function openAlbum(albumKey) {
+      currentAlbum = albumKey;
+      currentPath = [];
+      currentPage = 1;
+      searchInput.value = "";
+      renderView();
+    }
+
+    function collectTreeMatches(albumKey, albumLabel, rootMap, q, out) {
+      const tr = t();
+      if (!rootMap || typeof rootMap !== "object") return;
+      const walk = (node, path) => {
+        if (!node || typeof node !== "object") return;
+        const rawFolder = path[path.length - 1] || "";
+        const localFolder = localizeFolderName(rawFolder, albumKey, currentLang);
+        const folderVariants = getFolderSearchVariants(rawFolder, albumKey);
+
+        if (rawFolder && folderVariants.some(v => normalizeText(v).includes(q))) {
+          const subPath = path.length > 1
+            ? path.slice(0, -1).map(p => localizeFolderName(p, albumKey, currentLang)).join(" / ")
+            : tr.subFolderLabel;
+          out.push({
+            albumKey,
+            albumLabel,
+            path: [...path],
+            label: localFolder,
+            sub: subPath,
+            frontal: "",
+            darrera: ""
+          });
+        }
+
+        if (Array.isArray(node.items)) {
+          const stripRef = albumKey === "mjte";
+          const isMjte = albumKey === "mjte";
+          for (const it of node.items) {
+            const rawName = it.nom || it.frontal || it.darrera || "";
+            const formatted = formatTitleAndAuthor(rawName, { stripRef, isMjte, folderHint: rawFolder, folderHintAlt: localFolder });
+            const cleanName = isMjte ? (stripMjteSeriesPrefix(formatted) || formatted) : formatted;
+            const hay = `${rawName} ${cleanName} ${folderVariants.join(" ")} ${it.frontal || ""} ${it.darrera || ""}`;
+            if (normalizeText(hay).includes(q)) {
+              out.push({
+                albumKey,
+                albumLabel,
+                path: [...path],
+                label: cleanName || rawName,
+                sub: localFolder || albumLabel,
+                frontal: it.frontal || "",
+                darrera: it.darrera || ""
+              });
+            }
+          }
+        }
+
+        if (node.subcarpetes && typeof node.subcarpetes === "object") {
+          for (const [subName, subNode] of Object.entries(node.subcarpetes)) {
+            walk(subNode, [...path, subName]);
+          }
+        }
+      };
+
+      for (const [name, node] of Object.entries(rootMap)) {
+        walk(node, [name]);
+      }
+    }
+
+    function renderGlobalSearch() {
+      const tr = t();
+      const q = normalizeText(searchInput.value);
+      if (!q) {
+        searchResults.classList.remove("active");
+        albumsGrid.style.display = "grid";
+        return;
+      }
+
+      const matches = [];
+      Object.keys(tr.albumNames).forEach(albumKey => {
+        const albumLabel = tr.albumNames[albumKey];
+        const albumVariants = [albumLabel, I18N.ca.albumNames[albumKey], I18N.es.albumNames[albumKey]];
+        if (albumVariants.some(v => normalizeText(v).includes(q))) {
+          matches.push({ albumKey, albumLabel, path: [], label: albumLabel, sub: tr.albumLabel, frontal: "", darrera: "" });
+        }
+        if (treeData && treeData[albumKey]) {
+          collectTreeMatches(albumKey, albumLabel, treeData[albumKey], q, matches);
+        } else {
+          (data[albumKey] || []).forEach(rawName => {
+            const variants = getFolderSearchVariants(rawName, albumKey);
+            if (variants.some(v => normalizeText(v).includes(q))) {
+              matches.push({
+                albumKey,
+                albumLabel,
+                path: [rawName],
+                label: localizeFolderName(rawName, albumKey, currentLang),
+                sub: tr.subFolderLabel,
+                frontal: "",
+                darrera: ""
+              });
+            }
+          });
+        }
+      });
+
+      matches.sort((a, b) =>
+        sortSelect.value === "desc"
+          ? b.label.localeCompare(a.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
+          : a.label.localeCompare(b.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
+      );
+
+      const limited = matches.slice(0, 120);
+      searchResultsTitle.textContent = tr.searchResultsTitle(searchInput.value.trim(), matches.length);
+      searchResultsList.innerHTML = limited.length
+        ? limited.map((m, i) => {
+            const thumb = resolveImageUrl(m.frontal || m.darrera);
+            const displayLabel = m.albumKey === "mjte" ? (stripMjteSeriesPrefix(m.label) || m.label) : m.label;
+            return `
+              <li class="result-item" data-idx="${i}">
+                ${thumb ? `<img class="result-thumb" src="${thumb}" alt="${displayLabel}" loading="lazy" onerror="this.remove();" />` : ""}
+                <span class="result-album">${m.albumLabel}</span>
+                <span>${displayLabel}</span>
+                <span class="result-sub">${m.sub}</span>
+              </li>
+            `;
+          }).join("")
+        : `<li class="result-item"><span>${tr.noSearchMatches}</span></li>`;
+
+      searchResultsList._matches = limited;
+      albumsGrid.style.display = "none";
+      searchResults.classList.add("active");
+    }
+
+    function handleSearchOrSort() {
+      currentPage = 1;
+      if (currentAlbum) renderView();
+      else renderGlobalSearch();
+    }
+
+    langBtn.addEventListener("click", () => {
+      currentLang = currentLang === "ca" ? "es" : "ca";
+      localStorage.setItem("mjte_lang", currentLang);
+      applyStaticTranslations();
+      if (currentAlbum) renderView();
+      else if (searchResults.classList.contains("active")) renderGlobalSearch();
+    });
+
+    document.querySelectorAll(".album-card").forEach(card => {
+      card.addEventListener("click", () => openAlbum(card.dataset.album));
+    });
+
+    featuredEditorialsGrid.addEventListener("click", e => {
+      const card = e.target.closest(".featured-card[data-open]");
+      if (!card || !card.dataset.open) return;
+      currentPath = [card.dataset.open];
+      currentPage = 1;
+      searchInput.value = "";
+      renderView();
+    });
+
+    folderList.addEventListener("click", e => {
+      const li = e.target.closest("li[data-folder]");
+      if (!li) return;
+      currentPath.push(li.dataset.folder);
+      currentPage = 1;
+      searchInput.value = "";
+      renderView();
+    });
+
+    breadcrumb.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-depth]");
+      if (!btn) return;
+      const depth = parseInt(btn.dataset.depth, 10);
+      currentPath = depth < 0 ? [] : currentPath.slice(0, depth + 1);
+      currentPage = 1;
+      renderView();
+    });
+
+    searchResultsList.addEventListener("click", e => {
+      const item = e.target.closest(".result-item[data-idx]");
+      if (!item || !searchResultsList._matches) return;
+      const m = searchResultsList._matches[parseInt(item.dataset.idx, 10)];
+      if (!m) return;
+
+      if (m.frontal || m.darrera) {
+        lbFront = resolveImageUrl(m.frontal || m.darrera);
+        lbBack = m.darrera ? resolveImageUrl(m.darrera) : "";
+        lightboxTitle.textContent = m.albumKey === "mjte" ? (stripMjteSeriesPrefix(m.label) || m.label) : (m.label || "");
+        lbSideBtn.style.display = lbBack ? "inline-block" : "none";
+        setLightboxSide(false);
+        lbZoom = 1;
+        lbRotate = 0;
+        applyTransform();
+        lightbox.classList.add("open");
+        return;
+      }
+
+      currentAlbum = m.albumKey;
+      currentPath = Array.isArray(m.path) ? [...m.path] : [];
+      currentPage = 1;
+      searchInput.value = "";
+      renderView();
+    });
+
+    document.getElementById("clearSearchBtn").addEventListener("click", () => {
+      searchInput.value = "";
+      searchResults.classList.remove("active");
+      albumsGrid.style.display = "grid";
+      searchInput.focus();
+    });
+
+    backBtn.addEventListener("click", () => {
+      currentPage = 1;
+      if (currentPath.length > 0) {
+        currentPath.pop();
+        searchInput.value = "";
+        renderView();
+      } else {
+        currentAlbum = null;
+        currentPath = [];
+        subview.classList.remove("active");
+        handleSearchOrSort();
+      }
+    });
+
+    searchInput.addEventListener("input", handleSearchOrSort);
+    sortSelect.addEventListener("change", handleSearchOrSort);
+
+    document.getElementById("helpBtn").addEventListener("click", () => {
+      alert(t().helpAlert);
+    });
+
+    function showInfo(key) {
+      const tr = t();
+      const label = tr.sections[key] || key;
+      alert(label + tr.pendingSuffix);
+    }
+
+    window.addEventListener("scroll", () => {
+      scrollTopBtn.classList.toggle("visible", window.scrollY > 320);
+    }, { passive: true });
+    scrollTopBtn.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    let lbZoom = 1;
+    let lbRotate = 0;
+    let lbFront = "";
+    let lbBack = "";
+    let lbShowingBack = false;
+
+    function applyTransform() {
+      lightboxImg.style.transform = `scale(${lbZoom}) rotate(${lbRotate}deg)`;
+    }
+
+    function setLightboxSide(showBack) {
+      const tr = t();
+      lbShowingBack = showBack && Boolean(lbBack);
+      lightboxImg.src = lbShowingBack ? lbBack : lbFront;
+      lbSideBtn.textContent = lbShowingBack ? tr.front : tr.back;
+    }
+
+    galleryGrid.addEventListener("click", e => {
+      const card = e.target.closest(".bookmark-card");
+      if (!card) return;
+      const tr = t();
+
+      const front = card.dataset.front || "";
+      const back = card.dataset.back || "";
+
+      if (e.target.closest(".js-back-btn")) {
+        if (!back) {
+          alert(tr.noBackAlert);
+          return;
+        }
+        const showingBack = card.dataset.side === "back";
+        const nextUrl = showingBack ? front : back;
+        card.dataset.side = showingBack ? "front" : "back";
+        e.target.textContent = showingBack ? tr.back : tr.front;
+
+        const photoBox = card.querySelector(".card-photo");
+        photoBox.classList.remove("img-missing");
+        photoBox.innerHTML = `<img class="js-card-img" src="${nextUrl}" loading="lazy" alt="" onerror="this.closest('.card-photo').classList.add('img-missing'); this.closest('.card-photo').textContent='${tr.missingR2.replace(/'/g, "\\'")}';" />`;
+        return;
+      }
+
+      if (e.target.closest(".js-zoom") || e.target.closest(".card-photo")) {
+        lbFront = front;
+        lbBack = back;
+        lightboxTitle.textContent = card.dataset.title || "";
+        lbSideBtn.style.display = lbBack ? "inline-block" : "none";
+        setLightboxSide(card.dataset.side === "back");
+        lbZoom = 1;
+        lbRotate = 0;
+        applyTransform();
+        lightbox.classList.add("open");
+      }
+    });
+
+    document.getElementById("lbRotate").addEventListener("click", () => {
+      lbRotate = (lbRotate + 90) % 360;
+      applyTransform();
+    });
+    document.getElementById("lbZoomIn").addEventListener("click", () => {
+      lbZoom = Math.min(4, +(lbZoom + 0.35).toFixed(2));
+      applyTransform();
+    });
+    document.getElementById("lbZoomOut").addEventListener("click", () => {
+      lbZoom = Math.max(1, +(lbZoom - 0.35).toFixed(2));
+      applyTransform();
+    });
+    document.getElementById("lbZoomReset").addEventListener("click", () => {
+      lbZoom = 1;
+      lbRotate = 0;
+      applyTransform();
+    });
+    lbSideBtn.addEventListener("click", () => {
+      if (lbBack) setLightboxSide(!lbShowingBack);
+    });
+    document.getElementById("lbClose").addEventListener("click", () => lightbox.classList.remove("open"));
+    lightbox.addEventListener("click", e => {
+      if (e.target === lightbox) lightbox.classList.remove("open");
+    });
+
+    applyStaticTranslations();
+
+    fetch("dades_albums.json")
+      .then(r => (r.ok ? r.json() : Promise.reject()))
+      .then(json => {
+        if (json && typeof json === "object") {
+          data = { ...fallbackData, ...json };
+          if (currentAlbum) renderView();
+        }
+      })
+      .catch(() => {});
+
+    const TREE_URL = R2_BASE_URL
+      ? `${R2_BASE_URL.replace(/\/+$/, "")}/arbre.json`
+      : "arbre.json";
+
+    fetch(TREE_URL)
+      .then(r => (r.ok ? r.json() : Promise.reject()))
+      .then(json => {
+        if (json && typeof json === "object") {
+          treeData = json;
+          if (currentAlbum) renderView();
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>
