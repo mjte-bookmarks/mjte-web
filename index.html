@@ -750,11 +750,7 @@
     let currentLang = (localStorage.getItem("mjte_lang") === "es") ? "es" : "ca";
     function t() { return I18N[currentLang] || I18N.ca; }
 
-    const fallbackData = {
-      editorials: [],
-      tematic: [],
-      mjte: []
-    };
+    const fallbackData = { editorials: [], tematic: [], mjte: [] };
 
     const FEATURED_EDITORIALS = [
       { label: "Libros del Asteroide", img: "img/ed_asteroide.jpg" },
@@ -789,13 +785,11 @@
     function localizeFolderName(rawName = "", albumKey = "", targetLang = currentLang) {
       const cleanRaw = albumKey === "editorials" ? stripEditorialPrefix(rawName) : String(rawName || "").trim();
       const norm = normalizeText(cleanRaw);
-
       for (const [key, caLabel, esLabel] of FOLDER_PAIRS) {
         const chosen = targetLang === "es" ? esLabel : caLabel;
         if (norm === key) return chosen;
         if (norm.startsWith(key + " ")) {
-          const rest = cleanRaw.slice(key.length).trim();
-          return `${chosen} ${rest}`.trim();
+          return `${chosen} ${cleanRaw.slice(key.length).trim()}`.trim();
         }
       }
       return cleanRaw;
@@ -815,38 +809,46 @@
         if (!parent) continue;
         const escaped = String(parent).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         const next = clean.replace(new RegExp(`^${escaped}(?:\\s*[-–—:·|]+\\s*|\\s+)`, "i"), "").trim();
-        if (next && next.toLowerCase() !== clean.toLowerCase()) {
-          clean = next;
-        }
+        if (next && next.toLowerCase() !== clean.toLowerCase()) clean = next;
       }
       return clean;
     }
 
+    // Neteja específica per MJTE: talla fins a 2025-0001 / 2026-0001 i treu parèntesis finals, conservant "- MJTE"
     function stripMjteSeriesPrefix(text = "") {
       let out = String(text || "").trim();
       if (!out) return "";
 
-      // 1. Talla fins a l'últim codi de sèrie de la capçalera (p. ex. "2025-0001 ", "2026-0001 ", "-0001 ")
       const afterCode = out.replace(/^.*?(?:20\d{2}[\s\-–—_]+)?0*\d{3,4}(?=\s|$)/, "").trim();
       if (afterCode) out = afterCode;
 
-      // 2. Elimina parèntesis finals (i parèntesis oberts sense tancar al final) si no buiden el títol
-      const withoutParens = out
+      out = out
         .replace(/\s*\([^)]*\)\s*$/g, "")
         .replace(/\s*\([^)]*$/g, "")
+        .replace(/\s*[-–—]\s*faros?\s+del\s+mundo(?:\s*\([^)]*)?\s*$/i, "")
+        .replace(/^[\s\-–—_.:·]+|[\s\-–—_.:·]+$/g, "")
         .trim();
-      if (withoutParens) out = withoutParens;
-
-      // 3. Treu coletilles repetides de "Faros del Mundo", però conserva "- MJTE" o qualsevol altre sufix
-      out = out.replace(/\s*[-–—]\s*faros?\s+del\s+mundo(?:\s*\([^)]*)?\s*$/i, "").trim();
-
-      // 4. Neteja separadors sobrants als extrems
-      out = out.replace(/^[\s\-–—_.:·]+|[\s\-–—_.:·]+$/g, "").trim();
 
       return out;
     }
 
-    function stripTrailingCodeAndParens(str = "", isMjte = false) {
+    // Neteja específica per Temàtic: treu "ACC Garrotxa-0001 ", "Flores Chinas-0001 ", etc.
+    function stripLeadingSeriesPrefix(text = "") {
+      let out = String(text || "").trim();
+      if (!out) return "";
+
+      const afterCode = out.replace(
+        /^(?:[A-ZÀ-Ü0-9]+(?:[\s\-–—_]+[A-ZÀ-Ü0-9]+){0,4}[\s\-–—_]+)?0*\d{1,4}(?:[\s\-–—_.:·]+|$)/i,
+        ""
+      ).trim();
+
+      return (afterCode || out)
+        .replace(/\s*\([^)]*\)\s*$/g, "")
+        .replace(/^[\s\-–—_.:·]+|[\s\-–—_.:·]+$/g, "")
+        .trim();
+    }
+
+    function stripTrailingCodeAndParens(str = "") {
       let out = String(str).trim();
       let prev = "";
       while (out && out !== prev) {
@@ -855,12 +857,6 @@
         if (nextParens) out = nextParens;
         const nextCode = out.replace(/(?:[\s\-–—_]+0*\d{3,4})\s*$/g, "").trim();
         if (nextCode) out = nextCode;
-        if (isMjte) {
-          const nextOpenParen = out.replace(/\s*\([^)]*\s*$/g, "").trim();
-          if (nextOpenParen) out = nextOpenParen;
-          const nextShortCode = out.replace(/(?:[\s\-–—_]+0*\d{1,4})\s*$/g, "").trim();
-          if (nextShortCode) out = nextShortCode;
-        }
       }
       return out;
     }
@@ -868,6 +864,7 @@
     function formatTitleAndAuthor(rawTitle = "", options = {}) {
       const stripRef = Boolean(options.stripRef);
       const isMjte = Boolean(options.isMjte);
+      const isTematic = Boolean(options.isTematic);
 
       let cleaned = String(rawTitle)
         .replace(/\.(jpe?g|png|webp|gif)$/i, "")
@@ -884,7 +881,11 @@
         return stripped === "." ? "" : stripped;
       }
 
-      cleaned = stripTrailingCodeAndParens(cleaned, false);
+      if (isTematic && stripRef) {
+        cleaned = stripLeadingSeriesPrefix(cleaned);
+      }
+
+      cleaned = stripTrailingCodeAndParens(cleaned);
 
       if (stripRef) {
         cleaned = cleaned
@@ -895,8 +896,7 @@
           .trim();
       }
 
-      if (cleaned === ".") return "";
-      return cleaned;
+      return cleaned === "." ? "" : cleaned;
     }
 
     function extractPairInfo(rawPath = "") {
@@ -906,20 +906,12 @@
       const num = parseInt(m[2], 10);
       const head = normalizeText((m[1] || "").replace(/\(|\)/g, ""));
       const tail = normalizeText(m[3] || "");
-      return {
-        num,
-        isOdd: num % 2 === 1,
-        isEven: num % 2 === 0,
-        pairKey: `${head}|${tail}`
-      };
+      return { num, isOdd: num % 2 === 1, isEven: num % 2 === 0, pairKey: `${head}|${tail}` };
     }
 
     function isPuzzleOverviewItem(item = {}) {
       const raw = `${item.frontal || ""} ${item.darrera || ""} ${item.nom || ""}`;
-      return (
-        /(?:^|[\s\-–—])_0*\d+(?:\s|$)/i.test(raw) ||
-        /\.0(?:\.[a-z0-9]+)?(?:\s|$|[()])/i.test(raw)
-      );
+      return /(?:^|[\s\-–—])_0*\d+(?:\s|$)/i.test(raw) || /\.0(?:\.[a-z0-9]+)?(?:\s|$|[()])/i.test(raw);
     }
 
     function buildPairedGalleryItems(items = []) {
@@ -937,7 +929,6 @@
         const src = it.frontal || it.darrera || it.nom;
         const info = extractPairInfo(src);
         const cleanTitle = normalizeText(formatTitleAndAuthor(it.nom || src));
-
         if (info && info.isEven) {
           const k = `${info.pairKey}#${info.num}`;
           if (!evenByKey.has(k)) evenByKey.set(k, src);
@@ -947,7 +938,6 @@
       }
 
       const paired = [];
-
       for (const it of rawList) {
         const src = it.frontal || it.darrera || it.nom;
         const isOverview = isPuzzleOverviewItem(it);
@@ -960,44 +950,25 @@
         let darrera = it.darrera || "";
 
         if (!isOverview && !darrera && info && info.isOdd) {
-          let candidateEven =
-            evenByKey.get(`${info.pairKey}#${info.num + 1}`) ||
-            evenByKey.get(`${info.pairKey}#${info.num - 1}`) ||
-            "";
-
+          let candidateEven = evenByKey.get(`${info.pairKey}#${info.num + 1}`) || evenByKey.get(`${info.pairKey}#${info.num - 1}`) || "";
           if (!candidateEven && cleanTitle && evenByTitle.has(cleanTitle)) {
             const candidates = evenByTitle.get(cleanTitle);
-            const match =
-              candidates.find(c => c.num === info.num + 1) ||
-              candidates.find(c => c.num === info.num - 1) ||
-              candidates[0];
+            const match = candidates.find(c => c.num === info.num + 1) || candidates.find(c => c.num === info.num - 1) || candidates[0];
             if (match) candidateEven = match.src;
           }
-
-          if (candidateEven && candidateEven !== frontal) {
-            darrera = candidateEven;
-          }
+          if (candidateEven && candidateEven !== frontal) darrera = candidateEven;
         }
 
-        paired.push({
-          nom: it.nom || src,
-          frontal,
-          darrera,
-          _num: info ? info.num : Number.MAX_SAFE_INTEGER,
-          _overview: isOverview
-        });
+        paired.push({ nom: it.nom || src, frontal, darrera, _num: info ? info.num : Number.MAX_SAFE_INTEGER, _overview: isOverview });
       }
 
-      const seenPaths = new Set();
-      const uniquePairs = [];
-      for (const it of paired) {
-        const key = `${it.frontal || ""}|${it.darrera || ""}|${it._num}|${it._overview ? 1 : 0}`;
-        if (seenPaths.has(key)) continue;
-        seenPaths.add(key);
-        uniquePairs.push(it);
-      }
-
-      return uniquePairs;
+      const seen = new Set();
+      return paired.filter(it => {
+        const k = `${it.frontal || ""}|${it.darrera || ""}|${it._num}|${it._overview ? 1 : 0}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
     }
 
     function isNumberedEditorialPath() {
@@ -1012,10 +983,7 @@
       if (currentAlbum !== "tematic") return false;
       return currentPath.some(seg => {
         const norm = normalizeText(seg);
-        return (
-          norm.includes("espectaculos liceu") ||
-          norm.includes("espectacles liceu")
-        );
+        return norm.includes("espectaculos liceu") || norm.includes("espectacles liceu");
       });
     }
 
@@ -1032,11 +1000,8 @@
     function extractReferenceNum(item) {
       const fromFile = extractPairInfo(item.frontal || item.darrera || item.nom);
       if (fromFile && Number.isFinite(fromFile.num)) return fromFile.num;
-
-      const text = String(item.nom || "");
-      const m = text.match(/(?:^|[\s\-–—(])0*(\d{1,4})(?:[\s\-–—).]|$)/);
-      if (m) return parseInt(m[1], 10);
-      return Number.MAX_SAFE_INTEGER;
+      const m = String(item.nom || "").match(/(?:^|[\s\-–—(])0*(\d{1,4})(?:[\s\-–—).]|$)/);
+      return m ? parseInt(m[1], 10) : Number.MAX_SAFE_INTEGER;
     }
 
     function extractBaseGroupNum(item = {}) {
@@ -1099,25 +1064,18 @@
       if (!treeData || !treeData[albumKey]) return null;
       if (path.length === 0) return { subcarpetes: treeData[albumKey], items: [] };
       let node = treeData[albumKey][path[0]];
-      for (let i = 1; i < path.length && node; i++) {
-        node = node.subcarpetes ? node.subcarpetes[path[i]] : null;
-      }
+      for (let i = 1; i < path.length && node; i++) node = node.subcarpetes ? node.subcarpetes[path[i]] : null;
       return node || null;
     }
 
     function getSubfolderNames(node) {
-      if (!node || !node.subcarpetes) return [];
-      return Object.keys(node.subcarpetes);
+      return node && node.subcarpetes ? Object.keys(node.subcarpetes) : [];
     }
 
     function renderBreadcrumb() {
-      if (!currentAlbum) {
-        breadcrumb.innerHTML = "";
-        return;
-      }
+      if (!currentAlbum) { breadcrumb.innerHTML = ""; return; }
       const tr = t();
-      const parts = [];
-      parts.push(`<button type="button" data-depth="-1">${tr.albumNames[currentAlbum]}</button>`);
+      const parts = [`<button type="button" data-depth="-1">${tr.albumNames[currentAlbum]}</button>`];
       currentPath.forEach((seg, idx) => {
         const display = localizeFolderName(seg, currentAlbum, currentLang);
         parts.push(`<span>/</span><button type="button" data-depth="${idx}">${display}</button>`);
@@ -1127,18 +1085,16 @@
 
     function renderFeaturedEditorials(allEditorials, queryNorm) {
       const tr = t();
-      const orderedFeatured = [...FEATURED_EDITORIALS].sort((a, b) =>
+      const ordered = [...FEATURED_EDITORIALS].sort((a, b) =>
         sortSelect.value === "desc"
           ? b.label.localeCompare(a.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
           : a.label.localeCompare(b.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
       );
-
-      const cards = orderedFeatured.map(item => {
+      const cards = ordered.map(item => {
         const targetNorm = normalizeText(item.label);
         const match = allEditorials.find(raw => normalizeText(stripEditorialPrefix(raw)) === targetNorm);
         const visible = !queryNorm || targetNorm.includes(queryNorm) || (match && normalizeText(match).includes(queryNorm));
         if (!visible) return "";
-
         return `
           <article class="featured-card" data-open="${match || ""}" title="${item.label}">
             <div class="featured-thumb">
@@ -1149,7 +1105,6 @@
           </article>
         `;
       }).filter(Boolean);
-
       featuredEditorialsGrid.innerHTML = cards.join("");
       featuredEditorials.style.display = cards.length ? "block" : "none";
     }
@@ -1161,17 +1116,9 @@
     }
 
     function renderPagination(totalItems, totalPages) {
-      if (totalPages <= 1) {
-        paginationEl.style.display = "none";
-        paginationEl.innerHTML = "";
-        return;
-      }
+      if (totalPages <= 1) { paginationEl.style.display = "none"; paginationEl.innerHTML = ""; return; }
       const tr = t();
-      const optionsHtml = Array.from({ length: totalPages }, (_, i) => {
-        const p = i + 1;
-        return `<option value="${p}" ${p === currentPage ? "selected" : ""}>${tr.pageOption(p)}</option>`;
-      }).join("");
-
+      const optionsHtml = Array.from({ length: totalPages }, (_, i) => `<option value="${i + 1}" ${i + 1 === currentPage ? "selected" : ""}>${tr.pageOption(i + 1)}</option>`).join("");
       paginationEl.style.display = "flex";
       paginationEl.innerHTML = `
         <button type="button" id="prevPageBtn" ${currentPage <= 1 ? "disabled" : ""}>${tr.prevPage}</button>
@@ -1183,18 +1130,11 @@
         <button type="button" id="nextPageBtn" ${currentPage >= totalPages ? "disabled" : ""}>${tr.nextPage}</button>
         <span class="pagination-info">${tr.itemsCount(totalItems)}</span>
       `;
-
-      document.getElementById("prevPageBtn").addEventListener("click", () => {
-        if (currentPage > 1) goToPage(currentPage - 1);
-      });
-      document.getElementById("nextPageBtn").addEventListener("click", () => {
-        if (currentPage < totalPages) goToPage(currentPage + 1);
-      });
+      document.getElementById("prevPageBtn").addEventListener("click", () => { if (currentPage > 1) goToPage(currentPage - 1); });
+      document.getElementById("nextPageBtn").addEventListener("click", () => { if (currentPage < totalPages) goToPage(currentPage + 1); });
       document.getElementById("pageJumpSelect").addEventListener("change", e => {
         const target = parseInt(e.target.value, 10);
-        if (target >= 1 && target <= totalPages && target !== currentPage) {
-          goToPage(target);
-        }
+        if (target >= 1 && target <= totalPages && target !== currentPage) goToPage(target);
       });
     }
 
@@ -1203,32 +1143,14 @@
       const pairedItems = buildPairedGalleryItems(items || []);
       const stripRef = shouldStripRefInCurrentAlbum();
       const isMjte = currentAlbum === "mjte";
-      const folderHint = currentPath[currentPath.length - 1] || "";
-      const folderHintAlt = localizeFolderName(folderHint, currentAlbum, currentLang);
-
-      const groupTitleMap = new Map();
-      for (const it of pairedItems) {
-        if (it._overview) continue;
-        const gNum = extractBaseGroupNum(it);
-        const title = formatTitleAndAuthor(it.nom || "", { stripRef, isMjte, folderHint, folderHintAlt });
-        if (gNum !== Number.MAX_SAFE_INTEGER && title && title !== "." && !groupTitleMap.has(gNum)) {
-          groupTitleMap.set(gNum, title);
-        }
-      }
+      const isTematic = currentAlbum === "tematic";
 
       const filtered = pairedItems.filter(it => {
         if (!queryNorm) return true;
-        const gNum = extractBaseGroupNum(it);
-        const inherited = groupTitleMap.get(gNum) || "";
-        const hay = [
-          it.nom || "",
-          inherited,
-          formatTitleAndAuthor(it.nom || "", { stripRef, isMjte, folderHint, folderHintAlt }),
-          it.frontal || "",
-          it.darrera || ""
-        ].join(" ");
+        const hay = [it.nom || "", formatTitleAndAuthor(it.nom || "", { stripRef, isMjte, isTematic }), it.frontal || "", it.darrera || ""].join(" ");
         return normalizeText(hay).includes(queryNorm);
       });
+
       if (!filtered.length) {
         galleryLabel.style.display = "none";
         galleryGrid.innerHTML = "";
@@ -1244,41 +1166,19 @@
 
       const orderedItems = isEditorialGallery
         ? [...filtered].sort((a, b) => {
-            const titleA = formatTitleAndAuthor(a.nom || a.frontal || a.darrera || "", {
-              stripRef,
-              isMjte,
-              folderHint,
-              folderHintAlt
-            }) || (a.nom || "");
-            const titleB = formatTitleAndAuthor(b.nom || b.frontal || b.darrera || "", {
-              stripRef,
-              isMjte,
-              folderHint,
-              folderHintAlt
-            }) || (b.nom || "");
+            const titleA = formatTitleAndAuthor(a.nom || a.frontal || a.darrera || "", { stripRef, isMjte, isTematic }) || (a.nom || "");
+            const titleB = formatTitleAndAuthor(b.nom || b.frontal || b.darrera || "", { stripRef, isMjte, isTematic }) || (b.nom || "");
             const cmp = titleA.localeCompare(titleB, locale, { sensitivity: "base", numeric: true });
-            if (cmp !== 0) {
-              return sortSelect.value === "desc" ? -cmp : cmp;
-            }
-            return (a.nom || "").localeCompare(b.nom || "", locale, { sensitivity: "base", numeric: true });
+            return cmp !== 0 ? (sortSelect.value === "desc" ? -cmp : cmp) : (a.nom || "").localeCompare(b.nom || "", locale, { sensitivity: "base", numeric: true });
           })
         : groupNumberedMode
           ? [...filtered].sort((a, b) => {
-              const gA = extractBaseGroupNum(a);
-              const gB = extractBaseGroupNum(b);
-              if (gA !== gB) {
-                return sortSelect.value === "desc" ? gB - gA : gA - gB;
-              }
-              const ovA = a._overview ? 0 : 1;
-              const ovB = b._overview ? 0 : 1;
+              const gA = extractBaseGroupNum(a), gB = extractBaseGroupNum(b);
+              if (gA !== gB) return sortSelect.value === "desc" ? gB - gA : gA - gB;
+              const ovA = a._overview ? 0 : 1, ovB = b._overview ? 0 : 1;
               if (ovA !== ovB) return ovA - ovB;
-
-              const refA = extractReferenceNum(a);
-              const refB = extractReferenceNum(b);
-              if (refA !== refB) {
-                return sortSelect.value === "desc" ? refB - refA : refA - refB;
-              }
-              return (a.nom || "").localeCompare(b.nom || "", locale, { sensitivity: "base" });
+              const refA = extractReferenceNum(a), refB = extractReferenceNum(b);
+              return refA !== refB ? (sortSelect.value === "desc" ? refB - refA : refA - refB) : (a.nom || "").localeCompare(b.nom || "", locale, { sensitivity: "base" });
             })
           : filtered;
 
@@ -1292,17 +1192,8 @@
         const frontUrl = resolveImageUrl(it.frontal || it.darrera);
         const backUrl = it.darrera ? resolveImageUrl(it.darrera) : "";
         const fallbackTitle = tr.bookmarkPrefix(start + idx + 1);
-        const rawFormatted = formatTitleAndAuthor(it.nom || fallbackTitle, { stripRef, isMjte, folderHint, folderHintAlt });
-        const rawBase = isMjte ? (stripMjteSeriesPrefix(rawFormatted) || rawFormatted) : rawFormatted;
-        const gNum = extractBaseGroupNum(it);
-        const groupNum = String(gNum === Number.MAX_SAFE_INTEGER ? 0 : gNum).padStart(4, "0");
-        const inheritedTitle = groupTitleMap.get(gNum) || "";
-        const baseTitle = it._overview
-          ? (inheritedTitle || ((!rawBase || rawBase === ".") ? tr.puzzleMounted(groupNum) : rawBase))
-          : ((!rawBase || rawBase === ".") ? fallbackTitle : rawBase);
-        const seqNum = sortSelect.value === "desc"
-          ? (orderedItems.length - (start + idx))
-          : (start + idx + 1);
+        const baseTitle = formatTitleAndAuthor(it.nom || fallbackTitle, { stripRef, isMjte, isTematic }) || fallbackTitle;
+        const seqNum = sortSelect.value === "desc" ? (orderedItems.length - (start + idx)) : (start + idx + 1);
         const displayTitle = numberedMode ? `${seqNum} - ${baseTitle}` : baseTitle;
 
         return `
@@ -1324,11 +1215,7 @@
 
     function renderView() {
       applyStaticTranslations();
-      if (!currentAlbum) {
-        subview.classList.remove("active");
-        handleSearchOrSort();
-        return;
-      }
+      if (!currentAlbum) { subview.classList.remove("active"); handleSearchOrSort(); return; }
 
       const tr = t();
       searchResults.classList.remove("active");
@@ -1339,14 +1226,9 @@
       const parentRaw = currentPath.length === 1 ? tr.albumNames[currentAlbum] : currentPath[currentPath.length - 2];
       const parentLabel = currentPath.length === 1 ? parentRaw : localizeFolderName(parentRaw, currentAlbum, currentLang);
       backBtn.textContent = isRoot ? tr.backToAlbums : tr.backToParent(parentLabel);
-
       renderBreadcrumb();
 
-      const lastLabel = isRoot
-        ? tr.albumNames[currentAlbum]
-        : localizeFolderName(currentPath[currentPath.length - 1], currentAlbum, currentLang);
-      subviewTitle.textContent = lastLabel;
-
+      subviewTitle.textContent = isRoot ? tr.albumNames[currentAlbum] : localizeFolderName(currentPath[currentPath.length - 1], currentAlbum, currentLang);
       const q = normalizeText(searchInput.value);
       const node = getNodeAt(currentAlbum, currentPath);
 
@@ -1361,33 +1243,20 @@
         folderList.classList.remove("editorials-compact");
       }
 
-      const rawFolderNames = node ? getSubfolderNames(node) : (isRoot ? (data[currentAlbum] || []) : []);
-      const filteredFolders = rawFolderNames.filter(n => {
-        const variants = getFolderSearchVariants(n, currentAlbum);
-        return !q || variants.some(v => normalizeText(v).includes(q));
-      });
-
+      const filteredFolders = rootNames.filter(n => !q || getFolderSearchVariants(n, currentAlbum).some(v => normalizeText(v).includes(q)));
       const foldersToRender = currentAlbum === "editorials"
         ? [...filteredFolders].sort((a, b) => {
-            const la = localizeFolderName(a, currentAlbum, currentLang);
-            const lb = localizeFolderName(b, currentAlbum, currentLang);
-            return sortSelect.value === "desc"
-              ? lb.localeCompare(la, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
-              : la.localeCompare(lb, currentLang === "es" ? "es" : "ca", { sensitivity: "base" });
+            const la = localizeFolderName(a, currentAlbum, currentLang), lb = localizeFolderName(b, currentAlbum, currentLang);
+            return sortSelect.value === "desc" ? lb.localeCompare(la, currentLang === "es" ? "es" : "ca", { sensitivity: "base" }) : la.localeCompare(lb, currentLang === "es" ? "es" : "ca", { sensitivity: "base" });
           })
         : filteredFolders;
 
       if (foldersToRender.length) {
         folderList.style.display = "grid";
         folderList.innerHTML = foldersToRender.map(raw => {
-          const parentHints = [
-            ...currentPath.flatMap(p => [p, localizeFolderName(p, currentAlbum, currentLang)]),
-            ...(currentAlbum === "editorials" && isRoot ? [stripEditorialPrefix(raw)] : [])
-          ];
+          const parentHints = [...currentPath.flatMap(p => [p, localizeFolderName(p, currentAlbum, currentLang)]), ...(currentAlbum === "editorials" && isRoot ? [stripEditorialPrefix(raw)] : [])];
           let displayName = localizeFolderName(raw, currentAlbum, currentLang);
-          if (!isRoot) {
-            displayName = stripParentPrefix(displayName, parentHints);
-          }
+          if (!isRoot) displayName = stripParentPrefix(displayName, parentHints);
           const child = node && node.subcarpetes ? node.subcarpetes[raw] : null;
           const hasSub = child && getSubfolderNames(child).length > 0;
           return `<li data-folder="${raw}" class="${hasSub ? "has-sub" : ""}" title="${displayName}">${displayName}</li>`;
@@ -1421,334 +1290,162 @@
         const folderVariants = getFolderSearchVariants(rawFolder, albumKey);
 
         if (rawFolder && folderVariants.some(v => normalizeText(v).includes(q))) {
-          const subPath = path.length > 1
-            ? path.slice(0, -1).map(p => localizeFolderName(p, albumKey, currentLang)).join(" / ")
-            : tr.subFolderLabel;
           out.push({
-            albumKey,
-            albumLabel,
-            path: [...path],
-            label: localFolder,
-            sub: subPath,
-            frontal: "",
-            darrera: ""
+            albumKey, albumLabel, path: [...path], label: localFolder,
+            sub: path.length > 1 ? path.slice(0, -1).map(p => localizeFolderName(p, albumKey, currentLang)).join(" / ") : tr.subFolderLabel,
+            frontal: "", darrera: ""
           });
         }
 
         if (Array.isArray(node.items)) {
-          const stripRef = albumKey === "mjte";
           const isMjte = albumKey === "mjte";
+          const isTematic = albumKey === "tematic";
           for (const it of node.items) {
             const rawName = it.nom || it.frontal || it.darrera || "";
-            const formatted = formatTitleAndAuthor(rawName, { stripRef, isMjte, folderHint: rawFolder, folderHintAlt: localFolder });
-            const cleanName = isMjte ? (stripMjteSeriesPrefix(formatted) || formatted) : formatted;
-            const hay = `${rawName} ${cleanName} ${folderVariants.join(" ")} ${it.frontal || ""} ${it.darrera || ""}`;
-            if (normalizeText(hay).includes(q)) {
-              out.push({
-                albumKey,
-                albumLabel,
-                path: [...path],
-                label: cleanName || rawName,
-                sub: localFolder || albumLabel,
-                frontal: it.frontal || "",
-                darrera: it.darrera || ""
-              });
+            const cleanName = formatTitleAndAuthor(rawName, { stripRef: isMjte || isTematic, isMjte, isTematic });
+            if (normalizeText(`${rawName} ${cleanName} ${folderVariants.join(" ")}`).includes(q)) {
+              out.push({ albumKey, albumLabel, path: [...path], label: cleanName || rawName, sub: localFolder || albumLabel, frontal: it.frontal || "", darrera: it.darrera || "" });
             }
           }
         }
 
         if (node.subcarpetes && typeof node.subcarpetes === "object") {
-          for (const [subName, subNode] of Object.entries(node.subcarpetes)) {
-            walk(subNode, [...path, subName]);
-          }
+          for (const [subName, subNode] of Object.entries(node.subcarpetes)) walk(subNode, [...path, subName]);
         }
       };
-
-      for (const [name, node] of Object.entries(rootMap)) {
-        walk(node, [name]);
-      }
+      for (const [name, node] of Object.entries(rootMap)) walk(node, [name]);
     }
 
     function renderGlobalSearch() {
       const tr = t();
       const q = normalizeText(searchInput.value);
-      if (!q) {
-        searchResults.classList.remove("active");
-        albumsGrid.style.display = "grid";
-        return;
-      }
+      if (!q) { searchResults.classList.remove("active"); albumsGrid.style.display = "grid"; return; }
 
       const matches = [];
       Object.keys(tr.albumNames).forEach(albumKey => {
         const albumLabel = tr.albumNames[albumKey];
-        const albumVariants = [albumLabel, I18N.ca.albumNames[albumKey], I18N.es.albumNames[albumKey]];
-        if (albumVariants.some(v => normalizeText(v).includes(q))) {
+        if ([albumLabel, I18N.ca.albumNames[albumKey], I18N.es.albumNames[albumKey]].some(v => normalizeText(v).includes(q))) {
           matches.push({ albumKey, albumLabel, path: [], label: albumLabel, sub: tr.albumLabel, frontal: "", darrera: "" });
         }
         if (treeData && treeData[albumKey]) {
           collectTreeMatches(albumKey, albumLabel, treeData[albumKey], q, matches);
-        } else {
-          (data[albumKey] || []).forEach(rawName => {
-            const variants = getFolderSearchVariants(rawName, albumKey);
-            if (variants.some(v => normalizeText(v).includes(q))) {
-              matches.push({
-                albumKey,
-                albumLabel,
-                path: [rawName],
-                label: localizeFolderName(rawName, albumKey, currentLang),
-                sub: tr.subFolderLabel,
-                frontal: "",
-                darrera: ""
-              });
-            }
-          });
         }
       });
 
-      matches.sort((a, b) =>
-        sortSelect.value === "desc"
-          ? b.label.localeCompare(a.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
-          : a.label.localeCompare(b.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
-      );
-
+      matches.sort((a, b) => sortSelect.value === "desc" ? b.label.localeCompare(a.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" }) : a.label.localeCompare(b.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" }));
       const limited = matches.slice(0, 120);
       searchResultsTitle.textContent = tr.searchResultsTitle(searchInput.value.trim(), matches.length);
       searchResultsList.innerHTML = limited.length
         ? limited.map((m, i) => {
             const thumb = resolveImageUrl(m.frontal || m.darrera);
-            const displayLabel = m.albumKey === "mjte" ? (stripMjteSeriesPrefix(m.label) || m.label) : m.label;
-            return `
-              <li class="result-item" data-idx="${i}">
-                ${thumb ? `<img class="result-thumb" src="${thumb}" alt="${displayLabel}" loading="lazy" onerror="this.remove();" />` : ""}
-                <span class="result-album">${m.albumLabel}</span>
-                <span>${displayLabel}</span>
-                <span class="result-sub">${m.sub}</span>
-              </li>
-            `;
+            return `<li class="result-item" data-idx="${i}">${thumb ? `<img class="result-thumb" src="${thumb}" alt="${m.label}" loading="lazy" onerror="this.remove();" />` : ""}<span class="result-album">${m.albumLabel}</span><span>${m.label}</span><span class="result-sub">${m.sub}</span></li>`;
           }).join("")
         : `<li class="result-item"><span>${tr.noSearchMatches}</span></li>`;
-
       searchResultsList._matches = limited;
       albumsGrid.style.display = "none";
       searchResults.classList.add("active");
     }
 
-    function handleSearchOrSort() {
-      currentPage = 1;
-      if (currentAlbum) renderView();
-      else renderGlobalSearch();
-    }
+    function handleSearchOrSort() { currentPage = 1; if (currentAlbum) renderView(); else renderGlobalSearch(); }
 
     langBtn.addEventListener("click", () => {
       currentLang = currentLang === "ca" ? "es" : "ca";
       localStorage.setItem("mjte_lang", currentLang);
       applyStaticTranslations();
-      if (currentAlbum) renderView();
-      else if (searchResults.classList.contains("active")) renderGlobalSearch();
+      if (currentAlbum) renderView(); else if (searchResults.classList.contains("active")) renderGlobalSearch();
     });
 
-    document.querySelectorAll(".album-card").forEach(card => {
-      card.addEventListener("click", () => openAlbum(card.dataset.album));
-    });
-
+    document.querySelectorAll(".album-card").forEach(card => card.addEventListener("click", () => openAlbum(card.dataset.album)));
     featuredEditorialsGrid.addEventListener("click", e => {
       const card = e.target.closest(".featured-card[data-open]");
       if (!card || !card.dataset.open) return;
-      currentPath = [card.dataset.open];
-      currentPage = 1;
-      searchInput.value = "";
-      renderView();
+      currentPath = [card.dataset.open]; currentPage = 1; searchInput.value = ""; renderView();
     });
-
     folderList.addEventListener("click", e => {
       const li = e.target.closest("li[data-folder]");
       if (!li) return;
-      currentPath.push(li.dataset.folder);
-      currentPage = 1;
-      searchInput.value = "";
-      renderView();
+      currentPath.push(li.dataset.folder); currentPage = 1; searchInput.value = ""; renderView();
     });
-
     breadcrumb.addEventListener("click", e => {
       const btn = e.target.closest("button[data-depth]");
       if (!btn) return;
       const depth = parseInt(btn.dataset.depth, 10);
-      currentPath = depth < 0 ? [] : currentPath.slice(0, depth + 1);
-      currentPage = 1;
-      renderView();
+      currentPath = depth < 0 ? [] : currentPath.slice(0, depth + 1); currentPage = 1; renderView();
     });
-
     searchResultsList.addEventListener("click", e => {
       const item = e.target.closest(".result-item[data-idx]");
       if (!item || !searchResultsList._matches) return;
       const m = searchResultsList._matches[parseInt(item.dataset.idx, 10)];
       if (!m) return;
-
       if (m.frontal || m.darrera) {
         lbFront = resolveImageUrl(m.frontal || m.darrera);
         lbBack = m.darrera ? resolveImageUrl(m.darrera) : "";
-        lightboxTitle.textContent = m.albumKey === "mjte" ? (stripMjteSeriesPrefix(m.label) || m.label) : (m.label || "");
+        lightboxTitle.textContent = m.label || "";
         lbSideBtn.style.display = lbBack ? "inline-block" : "none";
-        setLightboxSide(false);
-        lbZoom = 1;
-        lbRotate = 0;
-        applyTransform();
-        lightbox.classList.add("open");
+        setLightboxSide(false); lbZoom = 1; lbRotate = 0; applyTransform(); lightbox.classList.add("open");
         return;
       }
-
-      currentAlbum = m.albumKey;
-      currentPath = Array.isArray(m.path) ? [...m.path] : [];
-      currentPage = 1;
-      searchInput.value = "";
-      renderView();
+      currentAlbum = m.albumKey; currentPath = Array.isArray(m.path) ? [...m.path] : []; currentPage = 1; searchInput.value = ""; renderView();
     });
 
-    document.getElementById("clearSearchBtn").addEventListener("click", () => {
-      searchInput.value = "";
-      searchResults.classList.remove("active");
-      albumsGrid.style.display = "grid";
-      searchInput.focus();
-    });
-
+    document.getElementById("clearSearchBtn").addEventListener("click", () => { searchInput.value = ""; searchResults.classList.remove("active"); albumsGrid.style.display = "grid"; searchInput.focus(); });
     backBtn.addEventListener("click", () => {
       currentPage = 1;
-      if (currentPath.length > 0) {
-        currentPath.pop();
-        searchInput.value = "";
-        renderView();
-      } else {
-        currentAlbum = null;
-        currentPath = [];
-        subview.classList.remove("active");
-        handleSearchOrSort();
-      }
+      if (currentPath.length > 0) { currentPath.pop(); searchInput.value = ""; renderView(); }
+      else { currentAlbum = null; currentPath = []; subview.classList.remove("active"); handleSearchOrSort(); }
     });
-
     searchInput.addEventListener("input", handleSearchOrSort);
     sortSelect.addEventListener("change", handleSearchOrSort);
+    document.getElementById("helpBtn").addEventListener("click", () => alert(t().helpAlert));
+    function showInfo(key) { const tr = t(); alert((tr.sections[key] || key) + tr.pendingSuffix); }
 
-    document.getElementById("helpBtn").addEventListener("click", () => {
-      alert(t().helpAlert);
-    });
+    window.addEventListener("scroll", () => scrollTopBtn.classList.toggle("visible", window.scrollY > 320), { passive: true });
+    scrollTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
-    function showInfo(key) {
-      const tr = t();
-      const label = tr.sections[key] || key;
-      alert(label + tr.pendingSuffix);
-    }
-
-    window.addEventListener("scroll", () => {
-      scrollTopBtn.classList.toggle("visible", window.scrollY > 320);
-    }, { passive: true });
-    scrollTopBtn.addEventListener("click", () => {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    });
-
-    let lbZoom = 1;
-    let lbRotate = 0;
-    let lbFront = "";
-    let lbBack = "";
-    let lbShowingBack = false;
-
-    function applyTransform() {
-      lightboxImg.style.transform = `scale(${lbZoom}) rotate(${lbRotate}deg)`;
-    }
-
-    function setLightboxSide(showBack) {
-      const tr = t();
-      lbShowingBack = showBack && Boolean(lbBack);
-      lightboxImg.src = lbShowingBack ? lbBack : lbFront;
-      lbSideBtn.textContent = lbShowingBack ? tr.front : tr.back;
-    }
+    let lbZoom = 1, lbRotate = 0, lbFront = "", lbBack = "", lbShowingBack = false;
+    function applyTransform() { lightboxImg.style.transform = `scale(${lbZoom}) rotate(${lbRotate}deg)`; }
+    function setLightboxSide(showBack) { const tr = t(); lbShowingBack = showBack && Boolean(lbBack); lightboxImg.src = lbShowingBack ? lbBack : lbFront; lbSideBtn.textContent = lbShowingBack ? tr.front : tr.back; }
 
     galleryGrid.addEventListener("click", e => {
       const card = e.target.closest(".bookmark-card");
       if (!card) return;
-      const tr = t();
-
-      const front = card.dataset.front || "";
-      const back = card.dataset.back || "";
-
+      const tr = t(), front = card.dataset.front || "", back = card.dataset.back || "";
       if (e.target.closest(".js-back-btn")) {
-        if (!back) {
-          alert(tr.noBackAlert);
-          return;
-        }
+        if (!back) { alert(tr.noBackAlert); return; }
         const showingBack = card.dataset.side === "back";
         const nextUrl = showingBack ? front : back;
         card.dataset.side = showingBack ? "front" : "back";
         e.target.textContent = showingBack ? tr.back : tr.front;
-
         const photoBox = card.querySelector(".card-photo");
         photoBox.classList.remove("img-missing");
         photoBox.innerHTML = `<img class="js-card-img" src="${nextUrl}" loading="lazy" alt="" onerror="this.closest('.card-photo').classList.add('img-missing'); this.closest('.card-photo').textContent='${tr.missingR2.replace(/'/g, "\\'")}';" />`;
         return;
       }
-
       if (e.target.closest(".js-zoom") || e.target.closest(".card-photo")) {
-        lbFront = front;
-        lbBack = back;
-        lightboxTitle.textContent = card.dataset.title || "";
+        lbFront = front; lbBack = back; lightboxTitle.textContent = card.dataset.title || "";
         lbSideBtn.style.display = lbBack ? "inline-block" : "none";
-        setLightboxSide(card.dataset.side === "back");
-        lbZoom = 1;
-        lbRotate = 0;
-        applyTransform();
-        lightbox.classList.add("open");
+        setLightboxSide(card.dataset.side === "back"); lbZoom = 1; lbRotate = 0; applyTransform(); lightbox.classList.add("open");
       }
     });
 
-    document.getElementById("lbRotate").addEventListener("click", () => {
-      lbRotate = (lbRotate + 90) % 360;
-      applyTransform();
-    });
-    document.getElementById("lbZoomIn").addEventListener("click", () => {
-      lbZoom = Math.min(4, +(lbZoom + 0.35).toFixed(2));
-      applyTransform();
-    });
-    document.getElementById("lbZoomOut").addEventListener("click", () => {
-      lbZoom = Math.max(1, +(lbZoom - 0.35).toFixed(2));
-      applyTransform();
-    });
-    document.getElementById("lbZoomReset").addEventListener("click", () => {
-      lbZoom = 1;
-      lbRotate = 0;
-      applyTransform();
-    });
-    lbSideBtn.addEventListener("click", () => {
-      if (lbBack) setLightboxSide(!lbShowingBack);
-    });
+    document.getElementById("lbRotate").addEventListener("click", () => { lbRotate = (lbRotate + 90) % 360; applyTransform(); });
+    document.getElementById("lbZoomIn").addEventListener("click", () => { lbZoom = Math.min(4, +(lbZoom + 0.35).toFixed(2)); applyTransform(); });
+    document.getElementById("lbZoomOut").addEventListener("click", () => { lbZoom = Math.max(1, +(lbZoom - 0.35).toFixed(2)); applyTransform(); });
+    document.getElementById("lbZoomReset").addEventListener("click", () => { lbZoom = 1; lbRotate = 0; applyTransform(); });
+    lbSideBtn.addEventListener("click", () => { if (lbBack) setLightboxSide(!lbShowingBack); });
     document.getElementById("lbClose").addEventListener("click", () => lightbox.classList.remove("open"));
-    lightbox.addEventListener("click", e => {
-      if (e.target === lightbox) lightbox.classList.remove("open");
-    });
+    lightbox.addEventListener("click", e => { if (e.target === lightbox) lightbox.classList.remove("open"); });
 
     applyStaticTranslations();
 
-    fetch("dades_albums.json")
-      .then(r => (r.ok ? r.json() : Promise.reject()))
-      .then(json => {
-        if (json && typeof json === "object") {
-          data = { ...fallbackData, ...json };
-          if (currentAlbum) renderView();
-        }
-      })
-      .catch(() => {});
+    fetch("dades_albums.json").then(r => (r.ok ? r.json() : Promise.reject())).then(json => {
+      if (json && typeof json === "object") { data = { ...fallbackData, ...json }; if (currentAlbum) renderView(); }
+    }).catch(() => {});
 
-    const TREE_URL = R2_BASE_URL
-      ? `${R2_BASE_URL.replace(/\/+$/, "")}/arbre.json`
-      : "arbre.json";
-
-    fetch(TREE_URL)
-      .then(r => (r.ok ? r.json() : Promise.reject()))
-      .then(json => {
-        if (json && typeof json === "object") {
-          treeData = json;
-          if (currentAlbum) renderView();
-        }
-      })
-      .catch(() => {});
+    const TREE_URL = R2_BASE_URL ? `${R2_BASE_URL.replace(/\/+$/, "")}/arbre.json` : "arbre.json";
+    fetch(TREE_URL).then(r => (r.ok ? r.json() : Promise.reject())).then(json => {
+      if (json && typeof json === "object") { treeData = json; if (currentAlbum) renderView(); }
+    }).catch(() => {});
   </script>
 </body>
 </html>
