@@ -621,15 +621,15 @@
 
       <section id="albumsGrid" class="albums">
         <article class="album-card" data-album="editorials">
-          <img src="img/editorials.jpg" alt="Àlbum Editorials" />
+          <img id="imgAlbumEditorials" src="img/editorials.jpg" alt="Àlbum Editorials" />
           <div class="album-name">Editorials</div>
         </article>
         <article class="album-card" data-album="tematic">
-          <img src="img/tematic.jpg" alt="Àlbum Temàtic" />
+          <img id="imgAlbumTematic" src="img/tematic.jpg" alt="Àlbum Temàtic" />
           <div class="album-name" id="albumTematicName">Temàtic</div>
         </article>
         <article class="album-card" data-album="mjte">
-          <img src="img/mjte.jpg" alt="Àlbum MJTE" />
+          <img id="imgAlbumMjte" src="img/mjte.jpg" alt="Àlbum MJTE" />
           <div class="album-name">MJTE</div>
         </article>
       </section>
@@ -831,12 +831,12 @@
     ];
 
     const urlLang = new URLSearchParams(window.location.search).get("lang");
-let currentLang = (urlLang === "es" || urlLang === "ca")
-  ? urlLang
-  : (localStorage.getItem("mjte_lang") === "es" ? "es" : "ca");
-if (urlLang === "es" || urlLang === "ca") {
-  localStorage.setItem("mjte_lang", urlLang);
-}
+    let currentLang = (urlLang === "es" || urlLang === "ca")
+      ? urlLang
+      : (localStorage.getItem("mjte_lang") === "es" ? "es" : "ca");
+    if (urlLang === "es" || urlLang === "ca") {
+      localStorage.setItem("mjte_lang", urlLang);
+    }
     function t() { return I18N[currentLang] || I18N.ca; }
 
     const fallbackData = { editorials: [], tematic: [], mjte: [] };
@@ -1132,6 +1132,7 @@ if (urlLang === "es" || urlLang === "ca") {
 
     function applyStaticTranslations() {
       const tr = t();
+      const isEs = currentLang === "es";
       document.documentElement.lang = currentLang;
       document.title = tr.pageTitle;
       document.getElementById("siteTitle").textContent = tr.siteTitle;
@@ -1144,6 +1145,12 @@ if (urlLang === "es" || urlLang === "ca") {
       document.getElementById("repeatsBtn").textContent = tr.repeats;
       document.getElementById("clearSearchBtn").textContent = tr.clearSearch;
       document.getElementById("albumTematicName").textContent = tr.albumNames.tematic;
+      const imgEd = document.getElementById("imgAlbumEditorials");
+      const imgTe = document.getElementById("imgAlbumTematic");
+      const imgMj = document.getElementById("imgAlbumMjte");
+      if (imgEd) imgEd.src = isEs ? "img/editorials_es.jpg" : "img/editorials.jpg";
+      if (imgTe) imgTe.src = isEs ? "img/tematico_es.jpg" : "img/tematic.jpg";
+      if (imgMj) imgMj.src = isEs ? "img/mjte_es.jpg" : "img/mjte.jpg";
       document.getElementById("featuredLabel").textContent = tr.featuredLabel;
       generalListLabel.textContent = tr.foldersLabel;
       galleryLabel.textContent = tr.galleryLabel;
