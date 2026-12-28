@@ -1223,27 +1223,48 @@
       const numberedMode = isNumberedFolderPath();
       const hasOverviewInFolder = filtered.some(it => it._overview);
       const groupNumberedMode = numberedMode || hasOverviewInFolder;
+      const isEditorialGallery = currentAlbum === "editorials";
+      const locale = currentLang === "es" ? "es" : "ca";
 
-      // Només reordenem la galeria quan és una carpeta numerada; la resta conserva l'ordre original d'arbre.json
-      const orderedItems = groupNumberedMode
+      const orderedItems = isEditorialGallery
         ? [...filtered].sort((a, b) => {
-            const gA = extractBaseGroupNum(a);
-            const gB = extractBaseGroupNum(b);
-            if (gA !== gB) {
-              return sortSelect.value === "desc" ? gB - gA : gA - gB;
+            const titleA = formatTitleAndAuthor(a.nom || a.frontal || a.darrera || "", {
+              stripRef,
+              isMjte,
+              folderHint,
+              folderHintAlt
+            }) || (a.nom || "");
+            const titleB = formatTitleAndAuthor(b.nom || b.frontal || b.darrera || "", {
+              stripRef,
+              isMjte,
+              folderHint,
+              folderHintAlt
+            }) || (b.nom || "");
+            const cmp = titleA.localeCompare(titleB, locale, { sensitivity: "base", numeric: true });
+            if (cmp !== 0) {
+              return sortSelect.value === "desc" ? -cmp : cmp;
             }
-            const ovA = a._overview ? 0 : 1;
-            const ovB = b._overview ? 0 : 1;
-            if (ovA !== ovB) return ovA - ovB;
-
-            const refA = extractReferenceNum(a);
-            const refB = extractReferenceNum(b);
-            if (refA !== refB) {
-              return sortSelect.value === "desc" ? refB - refA : refA - refB;
-            }
-            return (a.nom || "").localeCompare(b.nom || "", currentLang === "es" ? "es" : "ca", { sensitivity: "base" });
+            return (a.nom || "").localeCompare(b.nom || "", locale, { sensitivity: "base", numeric: true });
           })
-        : filtered;
+        : groupNumberedMode
+          ? [...filtered].sort((a, b) => {
+              const gA = extractBaseGroupNum(a);
+              const gB = extractBaseGroupNum(b);
+              if (gA !== gB) {
+                return sortSelect.value === "desc" ? gB - gA : gA - gB;
+              }
+              const ovA = a._overview ? 0 : 1;
+              const ovB = b._overview ? 0 : 1;
+              if (ovA !== ovB) return ovA - ovB;
+
+              const refA = extractReferenceNum(a);
+              const refB = extractReferenceNum(b);
+              if (refA !== refB) {
+                return sortSelect.value === "desc" ? refB - refA : refA - refB;
+              }
+              return (a.nom || "").localeCompare(b.nom || "", locale, { sensitivity: "base" });
+            })
+          : filtered;
 
       const totalPages = Math.max(1, Math.ceil(orderedItems.length / PAGE_SIZE));
       currentPage = Math.min(Math.max(1, currentPage), totalPages);
