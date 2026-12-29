@@ -1361,10 +1361,12 @@
       }
 
       const filteredFolders = rootNames.filter(n => !q || getFolderSearchVariants(n, currentAlbum).some(v => normalizeText(v).includes(q)));
-      const foldersToRender = currentAlbum === "editorials"
+      const foldersToRender = (currentAlbum === "editorials" || currentAlbum === "mjte")
         ? [...filteredFolders].sort((a, b) => {
-            const la = localizeFolderName(a, currentAlbum, currentLang), lb = localizeFolderName(b, currentAlbum, currentLang);
-            return sortSelect.value === "desc" ? lb.localeCompare(la, currentLang === "es" ? "es" : "ca", { sensitivity: "base" }) : la.localeCompare(lb, currentLang === "es" ? "es" : "ca", { sensitivity: "base" });
+            const la = localizeFolderName(a, currentAlbum, currentLang);
+            const lb = localizeFolderName(b, currentAlbum, currentLang);
+            const cmp = la.localeCompare(lb, currentLang === "es" ? "es" : "ca", { sensitivity: "base", numeric: true });
+            return sortSelect.value === "desc" ? -cmp : cmp;
           })
         : filteredFolders;
 
