@@ -32,7 +32,15 @@
       padding-bottom: 16px;
       flex-wrap: wrap;
     }
-    .brand { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      text-decoration: none;
+      color: inherit;
+      cursor: pointer;
+    }
     .brand img {
       height: 110px;
       max-height: 130px;
@@ -518,10 +526,10 @@
 <body>
   <div class="wrap">
     <header>
-      <div class="brand">
+      <a href="#inicio" id="brandHome" class="brand" title="Tornar a l'inici">
         <img src="img/logo.png" alt="Logo MJTE" />
         <div class="brand-sub">Mª José i Enric</div>
-      </div>
+      </a>
       <div class="title-box">
         <h1 id="siteTitle">Col·lecció de Punts de Llibre</h1>
         <p id="siteSubtitle">Cada punt de llibre guarda una història</p>
@@ -1113,6 +1121,18 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    function goHome() {
+      currentAlbum = null;
+      currentPath = [];
+      currentPage = 1;
+      searchInput.value = "";
+      searchResults.classList.remove("active");
+      subview.classList.remove("active");
+      albumsGrid.style.display = "grid";
+      applyStaticTranslations();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
     function renderPagination(totalItems, totalPages) {
       if (totalPages <= 1) {
         paginationEl.style.display = "none";
@@ -1439,6 +1459,11 @@
       if (currentAlbum) renderView();
       else renderGlobalSearch();
     }
+
+    document.getElementById("brandHome").addEventListener("click", e => {
+      e.preventDefault();
+      goHome();
+    });
 
     langBtn.addEventListener("click", () => {
       currentLang = currentLang === "ca" ? "es" : "ca";
