@@ -1221,7 +1221,9 @@
           ? (inheritedTitle || ((!rawBase || rawBase === ".") ? tr.puzzleMounted(groupNum) : rawBase))
           : ((!rawBase || rawBase === ".") ? tr.bookmarkPrefix(start + idx + 1) : rawBase);
         const seqNum = start + idx + 1;
-        const displayTitle = numberedMode ? `${seqNum} - ${baseTitle}` : baseTitle;
+       const displayTitle = (numberedMode && sortMode === "folder")
+  ? `${seqNum} - ${baseTitle}`
+  : baseTitle;
 
         return `
           <article class="bookmark-card" data-front="${frontUrl}" data-back="${backUrl}" data-side="front" data-title="${displayTitle}">
