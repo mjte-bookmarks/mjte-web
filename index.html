@@ -609,6 +609,7 @@
     <div class="toolbar">
       <input id="searchInput" type="search" placeholder="Cerca àlbum, carpeta, títol o autor..." />
       <select id="sortSelect">
+        <option value="folder" selected>Ordre de carpeta</option>
         <option value="asc">Ordenar A–Z</option>
         <option value="desc">Ordenar Z–A</option>
       </select>
@@ -710,6 +711,7 @@
         siteSubtitle: "Cada punt de llibre guarda una història",
         brandAria: "Torna a l'inici",
         searchPlaceholder: "Cerca àlbum, carpeta, títol o autor...",
+        sortFolder: "Ordre de carpeta",
         sortAsc: "Ordenar A–Z",
         sortDesc: "Ordenar Z–A",
         repeats: "Repetits",
@@ -763,6 +765,7 @@
         siteSubtitle: "Cada marcapáginas guarda una historia",
         brandAria: "Volver al inicio",
         searchPlaceholder: "Busca álbum, carpeta, título o autor...",
+        sortFolder: "Orden de carpeta",
         sortAsc: "Ordenar A–Z",
         sortDesc: "Ordenar Z–A",
         repeats: "Repetidos",
@@ -1147,8 +1150,9 @@
       brandHome.setAttribute("aria-label", tr.brandAria);
       brandHome.setAttribute("title", tr.brandAria);
       searchInput.placeholder = tr.searchPlaceholder;
-      sortSelect.options[0].textContent = tr.sortAsc;
-      sortSelect.options[1].textContent = tr.sortDesc;
+      sortSelect.options[0].textContent = tr.sortFolder;
+      sortSelect.options[1].textContent = tr.sortAsc;
+      sortSelect.options[2].textContent = tr.sortDesc;
       document.getElementById("repeatsBtn").textContent = tr.repeats;
       document.getElementById("clearSearchBtn").textContent = tr.clearSearch;
       document.getElementById("albumEditorialsName").textContent = tr.albumNames.editorials;
@@ -1209,11 +1213,14 @@
 
     function renderFeaturedEditorials(allEditorials, queryNorm) {
       const tr = t();
-      const ordered = [...FEATURED_EDITORIALS].sort((a, b) =>
-        sortSelect.value === "desc"
-          ? b.label.localeCompare(a.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
-          : a.label.localeCompare(b.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
-      );
+      const sortMode = sortSelect.value;
+      const ordered = sortMode === "folder"
+        ? [...FEATURED_EDITORIALS]
+        : [...FEATURED_EDITORIALS].sort((a, b) =>
+            sortMode === "desc"
+              ? b.label.localeCompare(a.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
+              : a.label.localeCompare(b.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
+          );
       const cards = ordered.map(item => {
         const targetNorm = normalizeText(item.label);
         const match = allEditorials.find(raw => normalizeText(stripEditorialPrefix(raw)) === targetNorm);
@@ -1282,29 +1289,37 @@
         return;
       }
 
+      const sortMode = sortSelect.value;
       const numberedMode = isNumberedFolderPath();
       const hasOverviewInFolder = filtered.some(it => it._overview);
       const groupNumberedMode = numberedMode || hasOverviewInFolder;
       const isEditorialGallery = currentAlbum === "editorials";
       const locale = currentLang === "es" ? "es" : "ca";
 
-      const orderedItems = isEditorialGallery
-        ? [...filtered].sort((a, b) => {
-            const titleA = formatTitleAndAuthor(a.nom || a.frontal || a.darrera || "", { stripRef, isMjte, isTematic }) || (a.nom || "");
-            const titleB = formatTitleAndAuthor(b.nom || b.frontal || b.darrera || "", { stripRef, isMjte, isTematic }) || (b.nom || "");
-            const cmp = titleA.localeCompare(titleB, locale, { sensitivity: "base", numeric: true });
-            return cmp !== 0 ? (sortSelect.value === "desc" ? -cmp : cmp) : (a.nom || "").localeCompare(b.nom || "", locale, { sensitivity: "base", numeric: true });
-          })
-        : groupNumberedMode
+      const orderedItems = sortMode === "folder"
+        ? filtered
+        : isEditorialGallery
           ? [...filtered].sort((a, b) => {
-              const gA = extractBaseGroupNum(a), gB = extractBaseGroupNum(b);
-              if (gA !== gB) return sortSelect.value === "desc" ? gB - gA : gA - gB;
-              const ovA = a._overview ? 0 : 1, ovB = b._overview ? 0 : 1;
-              if (ovA !== ovB) return ovA - ovB;
-              const refA = extractReferenceNum(a), refB = extractReferenceNum(b);
-              return refA !== refB ? (sortSelect.value === "desc" ? refB - refA : refA - refB) : (a.nom || "").localeCompare(b.nom || "", locale, { sensitivity: "base" });
+              const titleA = formatTitleAndAuthor(a.nom || a.frontal || a.darrera || "", { stripRef, isMjte, isTematic }) || (a.nom || "");
+              const titleB = formatTitleAndAuthor(b.nom || b.frontal || b.darrera || "", { stripRef, isMjte, isTematic }) || (b.nom || "");
+              const cmp = titleA.localeCompare(titleB, locale, { sensitivity: "base", numeric: true });
+              return cmp !== 0 ? (sortMode === "desc" ? -cmp : cmp) : (a.nom || "").localeCompare(b.nom || "", locale, { sensitivity: "base", numeric: true });
             })
-          : filtered;
+          : groupNumberedMode
+            ? [...filtered].sort((a, b) => {
+                const gA = extractBaseGroupNum(a), gB = extractBaseGroupNum(b);
+                if (gA !== gB) return sortMode === "desc" ? gB - gA : gA - gB;
+                const ovA = a._overview ? 0 : 1, ovB = b._overview ? 0 : 1;
+                if (ovA !== ovB) return ovA - ovB;
+                const refA = extractReferenceNum(a), refB = extractReferenceNum(b);
+                return refA !== refB ? (sortMode === "desc" ? refB - refA : refA - refB) : (a.nom || "").localeCompare(b.nom || "", locale, { sensitivity: "base" });
+              })
+            : [...filtered].sort((a, b) => {
+                const titleA = formatTitleAndAuthor(a.nom || a.frontal || a.darrera || "", { stripRef, isMjte, isTematic }) || (a.nom || "");
+                const titleB = formatTitleAndAuthor(b.nom || b.frontal || b.darrera || "", { stripRef, isMjte, isTematic }) || (b.nom || "");
+                const cmp = titleA.localeCompare(titleB, locale, { sensitivity: "base", numeric: true });
+                return sortMode === "desc" ? -cmp : cmp;
+              });
 
       const totalPages = Math.max(1, Math.ceil(orderedItems.length / PAGE_SIZE));
       currentPage = Math.min(Math.max(1, currentPage), totalPages);
@@ -1317,7 +1332,7 @@
         const backUrl = it.darrera ? resolveImageUrl(it.darrera) : "";
         const fallbackTitle = tr.bookmarkPrefix(start + idx + 1);
         const baseTitle = formatTitleAndAuthor(it.nom || fallbackTitle, { stripRef, isMjte, isTematic }) || fallbackTitle;
-        const seqNum = sortSelect.value === "desc" ? (orderedItems.length - (start + idx)) : (start + idx + 1);
+        const seqNum = sortMode === "desc" ? (orderedItems.length - (start + idx)) : (start + idx + 1);
         const displayTitle = numberedMode ? `${seqNum} - ${baseTitle}` : baseTitle;
 
         return `
@@ -1367,13 +1382,14 @@
         folderList.classList.remove("editorials-compact");
       }
 
+      const sortMode = sortSelect.value;
       const filteredFolders = rootNames.filter(n => !q || getFolderSearchVariants(n, currentAlbum).some(v => normalizeText(v).includes(q)));
-      const foldersToRender = currentAlbum === "editorials"
-        ? [...filteredFolders].sort((a, b) => {
+      const foldersToRender = sortMode === "folder"
+        ? filteredFolders
+        : [...filteredFolders].sort((a, b) => {
             const la = localizeFolderName(a, currentAlbum, currentLang), lb = localizeFolderName(b, currentAlbum, currentLang);
-            return sortSelect.value === "desc" ? lb.localeCompare(la, currentLang === "es" ? "es" : "ca", { sensitivity: "base" }) : la.localeCompare(lb, currentLang === "es" ? "es" : "ca", { sensitivity: "base" });
-          })
-        : filteredFolders;
+            return sortMode === "desc" ? lb.localeCompare(la, currentLang === "es" ? "es" : "ca", { sensitivity: "base" }) : la.localeCompare(lb, currentLang === "es" ? "es" : "ca", { sensitivity: "base" });
+          });
 
       if (foldersToRender.length) {
         folderList.style.display = "grid";
@@ -1460,8 +1476,11 @@
         }
       });
 
-      matches.sort((a, b) => sortSelect.value === "desc" ? b.label.localeCompare(a.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" }) : a.label.localeCompare(b.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" }));
-      const limited = matches.slice(0, 40);
+      const sortMode = sortSelect.value;
+      const ordered = sortMode === "folder"
+        ? matches
+        : [...matches].sort((a, b) => sortMode === "desc" ? b.label.localeCompare(a.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" }) : a.label.localeCompare(b.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" }));
+      const limited = ordered.slice(0, 40);
       searchResultsTitle.textContent = tr.searchResultsTitle(searchInput.value.trim(), matches.length);
       searchResultsList.innerHTML = limited.length
         ? limited.map((m, i) => `<li class="result-item" data-idx="${i}"><span class="result-album">${m.albumLabel}</span><span>${m.label}</span><span class="result-sub">${m.sub}</span></li>`).join("")
