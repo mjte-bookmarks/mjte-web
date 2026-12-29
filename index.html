@@ -1325,6 +1325,7 @@
       currentPage = Math.min(Math.max(1, currentPage), totalPages);
       const start = (currentPage - 1) * PAGE_SIZE;
       const pageItems = orderedItems.slice(start, start + PAGE_SIZE);
+      const showNumbering = sortMode === "folder" && numberedMode;
 
       galleryLabel.style.display = "block";
       galleryGrid.innerHTML = pageItems.map((it, idx) => {
@@ -1332,8 +1333,8 @@
         const backUrl = it.darrera ? resolveImageUrl(it.darrera) : "";
         const fallbackTitle = tr.bookmarkPrefix(start + idx + 1);
         const baseTitle = formatTitleAndAuthor(it.nom || fallbackTitle, { stripRef, isMjte, isTematic }) || fallbackTitle;
-        const seqNum = sortMode === "desc" ? (orderedItems.length - (start + idx)) : (start + idx + 1);
-        const displayTitle = numberedMode ? `${seqNum} - ${baseTitle}` : baseTitle;
+        const seqNum = start + idx + 1;
+        const displayTitle = showNumbering ? `${seqNum} - ${baseTitle}` : baseTitle;
 
         return `
           <article class="bookmark-card" data-front="${frontUrl}" data-back="${backUrl}" data-side="front" data-title="${displayTitle}">
