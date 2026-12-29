@@ -770,6 +770,13 @@
       return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
     }
 
+    function compareText(a = "", b = "", desc = false) {
+      const na = normalizeText(a);
+      const nb = normalizeText(b);
+      const cmp = na.localeCompare(nb, currentLang === "es" ? "es" : "ca", { sensitivity: "base" });
+      return desc ? -cmp : cmp;
+    }
+
     function stripEditorialPrefix(name = "") {
       return name.replace(/^ed\.?\s+/i, "").trim();
     }
@@ -1080,11 +1087,7 @@
       const sortMode = sortSelect.value;
       const orderedFeatured = sortMode === "folder"
         ? [...FEATURED_EDITORIALS]
-        : [...FEATURED_EDITORIALS].sort((a, b) =>
-            sortMode === "desc"
-              ? b.label.localeCompare(a.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
-              : a.label.localeCompare(b.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
-          );
+        : [...FEATURED_EDITORIALS].sort((a, b) => compareText(a.label, b.label, sortMode === "desc"));
 
       const cards = orderedFeatured.map(item => {
         const targetNorm = normalizeText(item.label);
@@ -1196,9 +1199,7 @@
         orderedItems = [...filtered].sort((a, b) => {
           const titleA = formatTitleAndAuthor(a.nom || "", { stripRef, folderHint, folderHintAlt });
           const titleB = formatTitleAndAuthor(b.nom || "", { stripRef, folderHint, folderHintAlt });
-          const cmp = sortMode === "desc"
-            ? titleB.localeCompare(titleA, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
-            : titleA.localeCompare(titleB, currentLang === "es" ? "es" : "ca", { sensitivity: "base" });
+          const cmp = compareText(titleA, titleB, sortMode === "desc");
           if (cmp !== 0) return cmp;
           return (a._num || 0) - (b._num || 0);
         });
@@ -1221,9 +1222,7 @@
           ? (inheritedTitle || ((!rawBase || rawBase === ".") ? tr.puzzleMounted(groupNum) : rawBase))
           : ((!rawBase || rawBase === ".") ? tr.bookmarkPrefix(start + idx + 1) : rawBase);
         const seqNum = start + idx + 1;
-       const displayTitle = (numberedMode && sortMode === "folder")
-  ? `${seqNum} - ${baseTitle}`
-  : baseTitle;
+        const displayTitle = (numberedMode && sortMode === "folder") ? `${seqNum} - ${baseTitle}` : baseTitle;
 
         return `
           <article class="bookmark-card" data-front="${frontUrl}" data-back="${backUrl}" data-side="front" data-title="${displayTitle}">
@@ -1288,15 +1287,13 @@
       });
 
       const sortMode = sortSelect.value;
-      const foldersToRender = (currentAlbum === "editorials" && sortMode !== "folder")
-        ? [...filteredFolders].sort((a, b) => {
+      const foldersToRender = sortMode === "folder"
+        ? filteredFolders
+        : [...filteredFolders].sort((a, b) => {
             const la = localizeFolderName(a, currentAlbum, currentLang);
             const lb = localizeFolderName(b, currentAlbum, currentLang);
-            return sortMode === "desc"
-              ? lb.localeCompare(la, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
-              : la.localeCompare(lb, currentLang === "es" ? "es" : "ca", { sensitivity: "base" });
-          })
-        : filteredFolders;
+            return compareText(la, lb, sortMode === "desc");
+          });
 
       if (foldersToRender.length) {
         folderList.style.display = "grid";
@@ -1421,11 +1418,7 @@
       const sortMode = sortSelect.value;
       const orderedMatches = sortMode === "folder"
         ? matches
-        : [...matches].sort((a, b) =>
-            sortMode === "desc"
-              ? b.label.localeCompare(a.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
-              : a.label.localeCompare(b.label, currentLang === "es" ? "es" : "ca", { sensitivity: "base" })
-          );
+        : [...matches].sort((a, b) => compareText(a.label, b.label, sortMode === "desc"));
 
       const limited = orderedMatches.slice(0, 120);
       searchResultsTitle.textContent = tr.searchResultsTitle(searchInput.value.trim(), orderedMatches.length);
